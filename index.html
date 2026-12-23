@@ -336,7 +336,7 @@ let settings  = { ...DEFAULT_SETTINGS, ...load(KEY.set, {}) };
 let layanan   = load(KEY.lay, null) || defaultLayanan();
 let transaksi = load(KEY.trx, []);
 // Isi dengan URL Web App setelah Apps Script di-deploy, agar kasir cukup login tanpa mengisi URL.
-const API_URL_BAWAAN = '';
+const API_URL_BAWAAN = 'https://script.google.com/macros/s/AKfycbzfP96doc4LRuXxa6eXIdxf7ErY8k3HCYfJfXwP_ogtAy16-kf6MuhqurSdUOa-t7KM/exec';
 
 function loadConn(){
   let c = load(KEY.conn, null);

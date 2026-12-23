@@ -1,7 +1,7 @@
 // Service worker: menyimpan tampilan aplikasi agar cepat dibuka & bisa di-install di Android.
 // Data transaksi TIDAK di-cache di sini (selalu langsung ke Google Sheets).
 // Naikkan angka versi setiap kali file aplikasi diubah.
-const CACHE = 'kasir-laundry-v3';
+const CACHE = 'kasir-laundry-v4';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
