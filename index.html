@@ -78,6 +78,14 @@
     #tbLayanan td:first-child{grid-column:1/-1}
     #tbLayanan td[data-label]::before{content:attr(data-label);display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
   }
+  .printer-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px}
+  .printer-bar .info{display:flex;align-items:center;gap:10px;min-width:0}
+  .dot{width:12px;height:12px;border-radius:50%;background:#c4cad8;flex:none;box-shadow:0 0 0 3px #eef1f7}
+  .dot.on{background:#1fae5b;box-shadow:0 0 0 3px #d7f3e3}
+  .dot.wait{background:var(--acc);box-shadow:0 0 0 3px #ffe5d4;animation:kedip 1s infinite}
+  @keyframes kedip{50%{opacity:.35}}
+  #askText{white-space:pre-line}
+  .ringkas{background:#f5f7fc;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.55;white-space:pre-wrap;margin:6px 0 2px}
   .empty{padding:14px;text-align:center;color:var(--muted);font-size:14px;border:1px dashed var(--line);border-radius:10px}
   .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d2329;color:#fff;padding:10px 16px;border-radius:8px;opacity:0;transition:.25s;pointer-events:none;z-index:90;max-width:90vw}
   .toast.show{opacity:1}
@@ -125,6 +133,13 @@
 <main>
 <!-- ============ TRANSAKSI BARU ============ -->
 <section class="tab active" id="tab-baru">
+  <div class="card printer-bar">
+    <div class="info">
+      <span class="dot" id="pbDot"></span>
+      <div style="min-width:0"><b id="pbStatus">Printer belum terhubung</b><div class="muted" id="pbDetail"></div></div>
+    </div>
+    <button class="btn acc sm" id="pbBtn">Hubungkan printer</button>
+  </div>
   <div class="grid">
     <div>
       <div class="card">
@@ -176,8 +191,8 @@
         <div id="wrapDibayar" style="display:none"><label>Jumlah DP (Rp)</label><input type="number" min="0" id="fDibayar" inputmode="numeric" value="0"></div>
         <div class="total-box"><span>Total</span><span id="lblTotal">Rp 0</span></div>
         <div class="actions">
-          <button class="btn wa" id="btnSimpanKirim">Simpan &amp; Kirim WA</button>
-          <button class="btn sec" id="btnSimpan">Simpan saja</button>
+          <button class="btn wa" id="btnSimpanKirim">Simpan, Cetak &amp; Kirim WA</button>
+          <button class="btn sec" id="btnSimpan">Simpan &amp; Cetak</button>
           <button class="btn bad" id="btnReset">Kosongkan</button>
         </div>
       </div>
@@ -272,22 +287,25 @@
 
   <div class="card">
     <h2>Printer Struk (Bluetooth)</h2>
-    <p class="muted" style="margin-top:0">Pengaturan ini hanya untuk HP ini. Panduan lengkap ada di PANDUAN.md bagian printer.</p>
+    <p class="muted" style="margin-top:0">Pengaturan ini hanya untuk HP ini.</p>
     <div class="row wrap-sm">
-      <div><label>Cara mencetak</label>
+      <div><label>Jenis koneksi</label>
         <select id="pMode">
-          <option value="rawbt">Lewat aplikasi RawBT (semua printer Bluetooth)</option>
-          <option value="ble">Bluetooth langsung dari Chrome (printer BLE)</option>
+          <option value="ble">Bluetooth langsung (printer BLE / Bluetooth 4.0)</option>
+          <option value="rawbt">Lewat aplikasi RawBT (printer Bluetooth klasik)</option>
         </select>
       </div>
       <div><label>Ukuran kertas</label>
         <select id="pLebar"><option value="32">58 mm</option><option value="48">80 mm</option></select>
       </div>
     </div>
+    <label class="chk"><input type="checkbox" id="pWajib"> Wajib printer terhubung sebelum menyimpan transaksi</label>
     <label class="chk"><input type="checkbox" id="pSyarat"> Cetak syarat &amp; ketentuan di struk</label>
     <div class="actions">
+      <button class="btn acc" id="btnPrnHubung">Hubungkan printer</button>
+      <button class="btn bad" id="btnPrnPutus">Putuskan</button>
       <button class="btn sec" id="btnLihatStruk">Lihat contoh struk</button>
-      <button class="btn acc" id="btnTesCetak">Tes cetak</button>
+      <button class="btn sec" id="btnTesCetak">Tes cetak</button>
     </div>
     <p class="muted" id="pStatus"></p>
   </div>
@@ -380,7 +398,7 @@ let settings  = { ...DEFAULT_SETTINGS, ...load(KEY.set, {}) };
 let layanan   = load(KEY.lay, []);        // kosong: pemilik yang mengisi sendiri
 let transaksi = load(KEY.trx, []);
 let pelanggan = load(KEY.pel, []);        // [{hp:'628..', nama}]
-let prn       = { mode: 'rawbt', lebar: 32, syarat: false, ...load(KEY.prn, {}) };
+let prn       = { mode: 'ble', lebar: 32, syarat: false, wajib: true, rawbtSiap: false, ...load(KEY.prn, {}) };
 
 /* ================== UTIL ================== */
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
@@ -425,12 +443,13 @@ const yakin = (judul, teks, labelYa = 'Ya, hapus') =>
 const waUrl = (hp, text) => `https://wa.me/${normHp(hp)}?text=${encodeURIComponent(text)}`;
 const kirimWA = (hp, text) => window.open(waUrl(hp, text), '_blank');
 let modalTrx = null;
-function bukaNota(judul, t){
+function bukaNota(judul, t, { wa = true, dicetak = false } = {}){
   modalTrx = t;
   $('mTitle').textContent = judul;
   $('mPreview').className = 'preview';
   $('mPreview').textContent = teksNota(t);
-  $('mWa').style.display = ''; $('mPrint').style.display = '';
+  $('mWa').style.display = wa ? '' : 'none'; $('mPrint').style.display = '';
+  $('mPrint').textContent = dicetak ? 'Cetak ulang' : 'Cetak struk';
   $('mWa').href = waUrl(t.hp, teksNota(t));
   $('modal').classList.add('show');
 }
@@ -687,28 +706,115 @@ function buatStruk(t, opsi = prn){
   return { bytes: new Uint8Array(b), teks: teks.join('\n') };
 }
 
-// --- Kirim ke printer ---
+// --- Koneksi printer ---
+// BLE: Chrome (Android) bisa mencari, memasangkan & terhubung langsung ke printer.
+// RawBT: untuk printer Bluetooth klasik; koneksinya diatur di aplikasi RawBT.
 const BLE_SERVICES = [
   '000018f0-0000-1000-8000-00805f9b34fb', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
   '49535343-fe7d-4ae5-8fa9-9fafd205e455', '0000ff00-0000-1000-8000-00805f9b34fb',
   '0000ffe0-0000-1000-8000-00805f9b34fb', '0000fee7-0000-1000-8000-00805f9b34fb'
 ];
-let bleChar = null;
-async function bleSambung(){
-  const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: BLE_SERVICES });
-  const gatt = await dev.gatt.connect();
+let bleDevice = null, bleChar = null, bleMenyambung = false;
+const isAndroid = /Android/i.test(navigator.userAgent);
+
+function printerSiap(){
+  return prn.mode === 'ble' ? !!(bleChar && bleDevice && bleDevice.gatt.connected) : !!prn.rawbtSiap;
+}
+function renderPrinterStatus(){
+  const siap = printerSiap();
+  $('pbDot').className = 'dot' + (bleMenyambung ? ' wait' : siap ? ' on' : '');
+  if (prn.mode === 'ble') {
+    $('pbStatus').textContent = bleMenyambung ? 'Menghubungkan printer...' : siap ? `Printer terhubung` : 'Printer belum terhubung';
+    $('pbDetail').textContent = siap ? (bleDevice.name || 'Printer Bluetooth') : (prn.namaPrinter ? `Terakhir: ${prn.namaPrinter}` : 'Nyalakan printer, lalu tekan Hubungkan');
+  } else {
+    $('pbStatus').textContent = siap ? 'Printer siap (RawBT)' : 'Printer belum diatur (RawBT)';
+    $('pbDetail').textContent = siap ? 'Koneksi Bluetooth diatur oleh aplikasi RawBT' : 'Tekan Hubungkan untuk mengatur';
+  }
+  $('pbBtn').textContent = siap ? 'Putuskan' : 'Hubungkan printer';
+  $('pbBtn').className = 'btn sm ' + (siap ? 'bad' : 'acc');
+  $('btnPrnPutus').style.display = siap ? '' : 'none';
+  $('btnPrnHubung').style.display = siap ? 'none' : '';
+}
+function simpanPrn(){ save(KEY.prn, prn); renderPrinterStatus(); }
+
+async function bleCariKarakteristik(dev){
+  const gatt = dev.gatt.connected ? dev.gatt : await dev.gatt.connect();
   for (const uuid of BLE_SERVICES) {
     try {
       const svc = await gatt.getPrimaryService(uuid);
       const c = (await svc.getCharacteristics()).find(c => c.properties.writeWithoutResponse || c.properties.write);
-      if (c) { bleChar = c; dev.addEventListener('gattserverdisconnected', () => bleChar = null); return dev.name; }
+      if (c) return c;
     } catch {}
   }
   gatt.disconnect();
-  throw new Error('Printer ini tidak mendukung Bluetooth langsung. Pakai mode RawBT.');
+  throw new Error('Printer ini bukan printer BLE. Ganti jenis koneksi ke "Lewat aplikasi RawBT".');
 }
+function bleTerputus(){ bleChar = null; renderPrinterStatus(); toast('Printer terputus'); }
+async function bleGunakan(dev){
+  bleMenyambung = true; renderPrinterStatus();
+  try {
+    bleChar = await bleCariKarakteristik(dev);
+    if (bleDevice && bleDevice !== dev) bleDevice.removeEventListener('gattserverdisconnected', bleTerputus);
+    bleDevice = dev;
+    dev.addEventListener('gattserverdisconnected', bleTerputus);
+    prn.namaPrinter = dev.name || 'Printer Bluetooth'; prn.idPrinter = dev.id;
+    simpanPrn();
+    return true;
+  } finally { bleMenyambung = false; renderPrinterStatus(); }
+}
+/** Harus dipanggil dari sentuhan tombol (aturan browser untuk Bluetooth). */
+async function hubungkanPrinter(){
+  if (prn.mode === 'rawbt') return aturRawbt();
+  if (!navigator.bluetooth) {
+    await tanya('Bluetooth tidak didukung', 'Browser ini tidak bisa terhubung ke printer. Gunakan Chrome di HP Android, dan pastikan Bluetooth serta Lokasi menyala.', [{ label: 'Mengerti', value: 1 }]);
+    return false;
+  }
+  try {
+    // 1) Coba printer yang pernah dipakai (tanpa memilih ulang, bila browser mendukung)
+    if (prn.idPrinter && navigator.bluetooth.getDevices) {
+      const dev = (await navigator.bluetooth.getDevices()).find(d => d.id === prn.idPrinter);
+      if (dev) { try { await bleGunakan(dev); toast(`Terhubung ke ${dev.name || 'printer'}`); return true; } catch {} }
+    }
+    // 2) Cari & pasangkan printer (Chrome menampilkan daftar perangkat Bluetooth)
+    const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: BLE_SERVICES });
+    await bleGunakan(dev);
+    toast(`Terhubung ke ${dev.name || 'printer'}`);
+    return true;
+  } catch (e) {
+    if (e.name !== 'NotFoundError') toast('Gagal terhubung: ' + e.message);  // NotFoundError = batal memilih
+    return false;
+  }
+}
+async function autoSambungPrinter(){
+  // Menyambung ulang otomatis ke printer terakhir bila browser mengizinkan (tanpa sentuhan)
+  if (prn.mode !== 'ble' || !prn.idPrinter || !navigator.bluetooth || !navigator.bluetooth.getDevices) return;
+  try {
+    const dev = (await navigator.bluetooth.getDevices()).find(d => d.id === prn.idPrinter);
+    if (dev) await bleGunakan(dev);
+  } catch {}
+}
+function putuskanPrinter(){
+  if (prn.mode === 'ble') { if (bleDevice) { bleDevice.removeEventListener('gattserverdisconnected', bleTerputus); if (bleDevice.gatt.connected) bleDevice.gatt.disconnect(); } bleChar = null; }
+  else { prn.rawbtSiap = false; }
+  simpanPrn();
+}
+async function aturRawbt(){
+  if (!isAndroid) {
+    await tanya('Hanya di HP Android', 'Mode RawBT hanya bisa dipakai di HP Android yang sudah memasang aplikasi RawBT.', [{ label: 'Mengerti', value: 1 }]);
+    return false;
+  }
+  const lanjut = await tanya('Atur printer lewat RawBT',
+    '1) Pasangkan printer di Setelan Android > Bluetooth (PIN biasanya 0000 atau 1234).\n2) Pasang aplikasi RawBT, pilih printer Anda di dalamnya.\n3) Tekan "Tes cetak" di bawah.',
+    [{ label: 'Batal', value: null, cls: 'sec' }, { label: 'Tes cetak', value: 'tes', cls: 'acc' }]);
+  if (!lanjut) return false;
+  rawbtKirim(buatStruk(contohTrx()).bytes);
+  const ok = await tanya('Struk tes tercetak?', 'Jika struk contoh keluar dari printer, tekan "Ya, tercetak".',
+    [{ label: 'Belum', value: false, cls: 'sec' }, { label: 'Ya, tercetak', value: true }]);
+  prn.rawbtSiap = !!ok; simpanPrn();
+  return !!ok;
+}
+
 async function bleKirim(bytes){
-  if (!bleChar) await bleSambung();
   for (let i = 0; i < bytes.length; i += 100) {
     const potong = bytes.slice(i, i + 100);
     if (bleChar.properties.writeWithoutResponse) await bleChar.writeValueWithoutResponse(potong);
@@ -718,18 +824,19 @@ async function bleKirim(bytes){
 }
 function rawbtKirim(bytes){
   let bin = ''; bytes.forEach(x => bin += String.fromCharCode(x));
-  const b64 = btoa(bin);
-  if (!/Android/i.test(navigator.userAgent)) { toast('Cetak lewat RawBT hanya bisa di HP Android yang sudah memasang aplikasi RawBT'); return; }
-  location.href = 'intent:base64,' + b64 + '#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
+  location.href = 'intent:base64,' + btoa(bin) + '#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
 }
+/** Cetak struk. Bila printer belum terhubung, minta dihubungkan dulu. Mengembalikan true bila terkirim. */
 async function cetak(t){
+  if (!printerSiap() && !(await hubungkanPrinter())) return false;
   const { bytes } = buatStruk(t);
-  if (prn.mode === 'ble') {
-    if (!navigator.bluetooth) { toast('Browser ini tidak mendukung Bluetooth langsung. Pakai Chrome Android, atau mode RawBT.'); return; }
-    try { await bleKirim(bytes); toast('Struk dikirim ke printer'); }
-    catch (e) { if (e.name !== 'NotFoundError') toast('Gagal mencetak: ' + e.message); }
-  } else {
-    rawbtKirim(bytes);
+  try {
+    if (prn.mode === 'ble') await bleKirim(bytes); else rawbtKirim(bytes);
+    toast('Struk dikirim ke printer');
+    return true;
+  } catch (e) {
+    toast('Gagal mencetak: ' + e.message);
+    return false;
   }
 }
 const contohTrx = () => ({
@@ -862,10 +969,52 @@ function tampilBayar(){
 }
 function setBusy(b){ ['btnSimpanKirim','btnSimpan'].forEach(id => $(id).disabled = b); }
 
+function ringkasan(t){
+  const h = hitung(t);
+  return [
+    `Pelanggan : ${t.nama} (${t.hp})`,
+    ...t.items.map(i => `${i.nama} : ${num(i.qty)} ${i.satuan} = ${rp(i.qty * i.harga)}`),
+    t.pcs ? `Jumlah    : ${t.pcs} pcs` : null,
+    `Parfum    : ${t.parfum || '-'}`,
+    `Total     : ${rp(h.total)}`,
+    `Status    : ${t.status}${adaMetode(t) ? ' (' + t.metode + ')' : ''}${t.status === 'DP' ? ', DP ' + rp(h.dibayar) : ''}`
+  ].filter(Boolean).join('\n');
+}
+function tanyaRingkasan(judul, t, labelYa){
+  return new Promise(res => {
+    $('askTitle').textContent = judul;
+    $('askText').innerHTML = `<div class="ringkas">${esc(ringkasan(t))}</div>`;
+    $('askBtns').innerHTML = '';
+    [{ label: 'Periksa lagi', value: false, cls: 'sec' }, { label: labelYa, value: true, cls: '' }].forEach(b => {
+      const el = document.createElement('button');
+      el.className = 'btn ' + b.cls; el.textContent = b.label;
+      el.onclick = () => { $('ask').classList.remove('show'); res(b.value); };
+      $('askBtns').appendChild(el);
+    });
+    $('ask').classList.add('show');
+  });
+}
+
 async function simpan(kirim){
   const t = readForm();
   const err = validate(t);
   if (err) { toast(err); return; }
+
+  // 1) Printer harus terhubung dulu (bisa dimatikan di Pengaturan > Printer)
+  let pakaiPrinter = printerSiap();
+  if (!pakaiPrinter && prn.wajib) {
+    const pilih = await tanya('Printer belum terhubung',
+      'Hubungkan printer Bluetooth dulu agar nota bisa dicetak setelah disimpan.',
+      [{ label: 'Batal', value: null, cls: 'sec' }, { label: 'Hubungkan printer', value: 'hub', cls: 'acc' }]);
+    if (pilih !== 'hub' || !(await hubungkanPrinter())) return;
+    pakaiPrinter = true;
+  }
+
+  // 2) Konfirmasi
+  const labelYa = [ 'Simpan', pakaiPrinter ? 'Cetak' : null, kirim ? 'Kirim WA' : null ].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' & $1');
+  if (!(await tanyaRingkasan('Konfirmasi transaksi', t, labelYa))) return;
+
+  // 3) Simpan
   localStorage.setItem('lndry_kasir', t.kasir);
   setBusy(true);
   let final;
@@ -873,7 +1022,12 @@ async function simpan(kirim){
   catch (e) { toast('Gagal menyimpan: ' + e.message); setBusy(false); return; }
   setBusy(false);
   resetForm(); refreshPreview(); renderRiwayat(); fillPelanggan();
-  if (kirim) bukaNota(`Nota ${final.noNota} tersimpan`, final);
+
+  // 4) Cetak, lalu 5) kirim WA
+  let dicetak = false;
+  if (pakaiPrinter) dicetak = await cetak(final);
+  const judul = `Nota ${final.noNota} tersimpan` + (dicetak ? ' & dicetak' : pakaiPrinter ? ' (gagal cetak)' : '');
+  if (kirim || pakaiPrinter) bukaNota(judul, final, { wa: kirim, dicetak });
   else toast(`Nota ${final.noNota} tersimpan`);
 }
 
@@ -1090,7 +1244,7 @@ function renderSetting(){
     : `Masuk sebagai <b>${esc(conn.nama || conn.user || '-')}</b> (${esc(conn.user || '-')})`;
   // alamat server sengaja tidak ditampilkan
   $('serverInfo').textContent = conn.demo ? '' : 'Server: Google Sheets ' + (isServer() ? '(tersambung)' : '');
-  $('pMode').value = prn.mode; $('pLebar').value = String(prn.lebar); $('pSyarat').checked = !!prn.syarat;
+  $('pMode').value = prn.mode; $('pLebar').value = String(prn.lebar); $('pSyarat').checked = !!prn.syarat; $('pWajib').checked = !!prn.wajib;
 }
 $('btnSaveSetting').onclick = async () => {
   const baru = { ...settings };
@@ -1103,14 +1257,14 @@ $('btnSaveSetting').onclick = async () => {
   toast('Pengaturan disimpan');
 };
 // printer (per perangkat)
-['pMode','pLebar','pSyarat'].forEach(id => $(id).addEventListener('change', () => {
-  prn = { mode: $('pMode').value, lebar: +$('pLebar').value, syarat: $('pSyarat').checked };
-  save(KEY.prn, prn);
-  if (id === 'pMode') bleChar = null;
-  $('pStatus').textContent = prn.mode === 'ble'
-    ? 'Mode Bluetooth langsung: saat pertama mencetak, Chrome akan menampilkan daftar printer untuk dipilih.'
-    : 'Mode RawBT: pastikan aplikasi RawBT sudah terpasang dan printer sudah dipilih di dalamnya.';
+['pMode','pLebar','pSyarat','pWajib'].forEach(id => $(id).addEventListener('change', () => {
+  if (id === 'pMode') putuskanPrinter();
+  prn = { ...prn, mode: $('pMode').value, lebar: +$('pLebar').value, syarat: $('pSyarat').checked, wajib: $('pWajib').checked };
+  simpanPrn();
 }));
+$('pbBtn').onclick = () => printerSiap() ? putuskanPrinter() : hubungkanPrinter();
+$('btnPrnHubung').onclick = () => hubungkanPrinter();
+$('btnPrnPutus').onclick = () => putuskanPrinter();
 $('btnLihatStruk').onclick = () => lihatStruk(contohTrx(), 'Contoh struk');
 $('btnTesCetak').onclick = () => cetak(contohTrx());
 
@@ -1205,12 +1359,14 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
 });
 
 function init(){
+  renderPrinterStatus();
   renderSetting(); fillParfum(); fillPelanggan(); renderLayanan(); renderParfumEditor();
   resetForm(); refreshPreview(); renderRiwayat();
   setSync(isServer() ? 'ok' : 'lokal');
 }
 if (!conn.url) conn.url = localStorage.getItem('lndry_lasturl') || '';
 init();
+autoSambungPrinter();
 if (sudahMasuk()) sync({ silent: true, full: true }); else tampilLogin();
 
 // PWA: agar bisa di-install di Android & tetap terbuka saat sinyal jelek
