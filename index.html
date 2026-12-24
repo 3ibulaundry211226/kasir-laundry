@@ -191,8 +191,8 @@
         <div id="wrapDibayar" style="display:none"><label>Jumlah DP (Rp)</label><input type="number" min="0" id="fDibayar" inputmode="numeric" value="0"></div>
         <div class="total-box"><span>Total</span><span id="lblTotal">Rp 0</span></div>
         <div class="actions">
-          <button class="btn wa" id="btnSimpanKirim">Simpan, Cetak &amp; Kirim WA</button>
-          <button class="btn sec" id="btnSimpan">Simpan &amp; Cetak</button>
+          <button class="btn wa" id="btnSimpanKirim">Simpan &amp; Kirim WA</button>
+          <button class="btn acc" id="btnSimpan">🖨 Simpan &amp; Print</button>
           <button class="btn bad" id="btnReset">Kosongkan</button>
         </div>
       </div>
@@ -291,15 +291,14 @@
     <div class="row wrap-sm">
       <div><label>Jenis koneksi</label>
         <select id="pMode">
-          <option value="ble">Bluetooth langsung (printer BLE / Bluetooth 4.0)</option>
-          <option value="rawbt">Lewat aplikasi RawBT (printer Bluetooth klasik)</option>
+          <option value="rawbt">Bluetooth HP (umum, semua printer) — lewat aplikasi RawBT</option>
+          <option value="ble">Bluetooth langsung dari aplikasi (khusus printer BLE)</option>
         </select>
       </div>
       <div><label>Ukuran kertas</label>
         <select id="pLebar"><option value="32">58 mm</option><option value="48">80 mm</option></select>
       </div>
     </div>
-    <label class="chk"><input type="checkbox" id="pWajib"> Wajib printer terhubung sebelum menyimpan transaksi</label>
     <label class="chk"><input type="checkbox" id="pSyarat"> Cetak syarat &amp; ketentuan di struk</label>
     <div class="actions">
       <button class="btn acc" id="btnPrnHubung">Hubungkan printer</button>
@@ -354,7 +353,7 @@
     <div class="preview" id="mPreview"></div>
     <div class="actions" id="mActions">
       <a class="btn wa" id="mWa" target="_blank" rel="noopener">Kirim ke WhatsApp</a>
-      <button class="btn acc" id="mPrint">Cetak struk</button>
+      <button class="btn acc" id="mPrint">🖨 Print</button>
       <button class="btn sec" id="mClose">Tutup</button>
     </div>
   </div>
@@ -398,7 +397,8 @@ let settings  = { ...DEFAULT_SETTINGS, ...load(KEY.set, {}) };
 let layanan   = load(KEY.lay, []);        // kosong: pemilik yang mengisi sendiri
 let transaksi = load(KEY.trx, []);
 let pelanggan = load(KEY.pel, []);        // [{hp:'628..', nama}]
-let prn       = { mode: 'ble', lebar: 32, syarat: false, wajib: true, rawbtSiap: false, ...load(KEY.prn, {}) };
+let prn       = { mode: 'rawbt', lebar: 32, syarat: false, rawbtSiap: false, ...load(KEY.prn, {}) };
+if (prn.v !== 2) { prn = { ...prn, mode: 'rawbt', v: 2 }; delete prn.wajib; save(KEY.prn, prn); } // pindah ke mode umum
 
 /* ================== UTIL ================== */
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
@@ -449,7 +449,7 @@ function bukaNota(judul, t, { wa = true, dicetak = false } = {}){
   $('mPreview').className = 'preview';
   $('mPreview').textContent = teksNota(t);
   $('mWa').style.display = wa ? '' : 'none'; $('mPrint').style.display = '';
-  $('mPrint').textContent = dicetak ? 'Cetak ulang' : 'Cetak struk';
+  $('mPrint').textContent = dicetak ? '🖨 Print ulang' : '🖨 Print';
   $('mWa').href = waUrl(t.hp, teksNota(t));
   $('modal').classList.add('show');
 }
@@ -731,12 +731,16 @@ function renderPrinterStatus(){
   if (prn.mode === 'ble') {
     $('pbStatus').textContent = bleMenyambung ? 'Menghubungkan printer...' : siap ? `Printer terhubung` : 'Printer belum terhubung';
     $('pbDetail').textContent = siap ? (bleDevice.name || 'Printer Bluetooth') : (prn.namaPrinter ? `Terakhir: ${prn.namaPrinter}` : 'Nyalakan printer, lalu tekan Hubungkan');
+    $('pbBtn').textContent = siap ? 'Putuskan' : 'Hubungkan printer';
+    $('pbBtn').className = 'btn sm ' + (siap ? 'bad' : 'acc');
+    $('btnPrnHubung').textContent = 'Hubungkan printer'; $('btnPrnPutus').textContent = 'Putuskan';
   } else {
-    $('pbStatus').textContent = siap ? 'Printer siap (RawBT)' : 'Printer belum diatur (RawBT)';
-    $('pbDetail').textContent = siap ? 'Koneksi Bluetooth diatur oleh aplikasi RawBT' : 'Tekan Hubungkan untuk mengatur';
+    $('pbStatus').textContent = siap ? 'Printer siap · Bluetooth HP' : 'Printer belum diatur';
+    $('pbDetail').textContent = siap ? 'Mencetak lewat aplikasi RawBT' : 'Pasangkan printer di Bluetooth HP, lalu tekan Atur printer';
+    $('pbBtn').textContent = siap ? 'Tes print' : 'Atur printer';
+    $('pbBtn').className = 'btn sm ' + (siap ? 'sec' : 'acc');
+    $('btnPrnHubung').textContent = 'Atur printer'; $('btnPrnPutus').textContent = 'Atur ulang';
   }
-  $('pbBtn').textContent = siap ? 'Putuskan' : 'Hubungkan printer';
-  $('pbBtn').className = 'btn sm ' + (siap ? 'bad' : 'acc');
   $('btnPrnPutus').style.display = siap ? '' : 'none';
   $('btnPrnHubung').style.display = siap ? 'none' : '';
 }
@@ -817,17 +821,21 @@ function putuskanPrinter(){
 }
 async function aturRawbt(){
   if (!isAndroid) {
-    await tanya('Hanya di HP Android', 'Mode RawBT hanya bisa dipakai di HP Android yang sudah memasang aplikasi RawBT.', [{ label: 'Mengerti', value: 1 }]);
+    await tanya('Hanya di HP Android', 'Print lewat Bluetooth HP hanya bisa dilakukan di HP Android yang sudah memasang aplikasi RawBT.', [{ label: 'Mengerti', value: 1 }]);
     return false;
   }
-  const lanjut = await tanya('Atur printer lewat RawBT',
-    '1) Pasangkan printer di Setelan Android > Bluetooth (PIN biasanya 0000 atau 1234).\n2) Pasang aplikasi RawBT, pilih printer Anda di dalamnya.\n3) Tekan "Tes cetak" di bawah.',
-    [{ label: 'Batal', value: null, cls: 'sec' }, { label: 'Tes cetak', value: 'tes', cls: 'acc' }]);
+  const lanjut = await tanya('Hubungkan printer lewat Bluetooth HP',
+    '1) Nyalakan printer. Buka Setelan HP > Bluetooth > Pasangkan perangkat baru, pilih nama printer (PIN biasanya 0000 atau 1234).\n' +
+    '2) Pasang aplikasi RawBT dari Play Store, buka, lalu pilih printer yang sudah dipasangkan.\n' +
+    '3) Kembali ke sini, tekan "Tes print".',
+    [{ label: 'Batal', value: null, cls: 'sec' }, { label: 'Pasang RawBT', value: 'store', cls: 'sec' }, { label: 'Tes print', value: 'tes', cls: 'acc' }]);
+  if (lanjut === 'store') { window.open('https://play.google.com/store/apps/details?id=ru.a402d.rawbtprinter', '_blank'); return false; }
   if (!lanjut) return false;
   rawbtKirim(buatStruk(contohTrx()).bytes);
-  const ok = await tanya('Struk tes tercetak?', 'Jika struk contoh keluar dari printer, tekan "Ya, tercetak".',
-    [{ label: 'Belum', value: false, cls: 'sec' }, { label: 'Ya, tercetak', value: true }]);
+  const ok = await tanya('Struk tes keluar?', 'Jika struk contoh keluar dari printer, tekan "Ya, berhasil".',
+    [{ label: 'Belum', value: false, cls: 'sec' }, { label: 'Ya, berhasil', value: true }]);
   prn.rawbtSiap = !!ok; simpanPrn();
+  if (ok) toast('Printer siap dipakai');
   return !!ok;
 }
 
@@ -1012,26 +1020,14 @@ function tanyaRingkasan(judul, t, labelYa){
   });
 }
 
-async function simpan(kirim){
+/** aksi: 'wa' = simpan lalu kirim WhatsApp, 'print' = simpan lalu print struk */
+async function simpan(aksi){
   const t = readForm();
   const err = validate(t);
   if (err) { toast(err); return; }
-
-  // 1) Printer harus terhubung dulu (bisa dimatikan di Pengaturan > Printer)
-  let pakaiPrinter = printerSiap();
-  if (!pakaiPrinter && prn.wajib) {
-    const pilih = await tanya('Printer belum terhubung',
-      'Hubungkan printer Bluetooth dulu agar nota bisa dicetak setelah disimpan.',
-      [{ label: 'Batal', value: null, cls: 'sec' }, { label: 'Hubungkan printer', value: 'hub', cls: 'acc' }]);
-    if (pilih !== 'hub' || !(await hubungkanPrinter())) return;
-    pakaiPrinter = true;
-  }
-
-  // 2) Konfirmasi
-  const labelYa = [ 'Simpan', pakaiPrinter ? 'Cetak' : null, kirim ? 'Kirim WA' : null ].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' & $1');
+  const labelYa = aksi === 'print' ? '🖨 Simpan & Print' : 'Simpan & Kirim WA';
   if (!(await tanyaRingkasan('Konfirmasi transaksi', t, labelYa))) return;
 
-  // 3) Simpan
   localStorage.setItem('lndry_kasir', t.kasir);
   setBusy(true);
   let final;
@@ -1040,12 +1036,13 @@ async function simpan(kirim){
   setBusy(false);
   resetForm(); refreshPreview(); renderRiwayat(); fillPelanggan();
 
-  // 4) Cetak, lalu 5) kirim WA
-  let dicetak = false;
-  if (pakaiPrinter) dicetak = await cetak(final);
-  const judul = `Nota ${final.noNota} tersimpan` + (dicetak ? ' & dicetak' : pakaiPrinter ? ' (gagal cetak)' : '');
-  if (kirim || pakaiPrinter) bukaNota(judul, final, { wa: kirim, dicetak });
-  else toast(`Nota ${final.noNota} tersimpan`);
+  // Jendela nota selalu menyediakan dua tombol: Kirim WA dan Print
+  if (aksi === 'print') {
+    const dicetak = await cetak(final);
+    bukaNota(`Nota ${final.noNota} tersimpan` + (dicetak ? ' & dikirim ke printer' : ''), final, { wa: true, dicetak });
+  } else {
+    bukaNota(`Nota ${final.noNota} tersimpan`, final, { wa: true });
+  }
 }
 
 // No HP → nama otomatis (pelanggan lama)
@@ -1073,8 +1070,8 @@ $('fEst').addEventListener('input', () => estManual = true);
 $('fMasuk').addEventListener('input', () => { updateEst(); refreshPreview(); });
 $('fStatus').addEventListener('input', () => { tampilBayar(); refreshPreview(); });
 $('btnAddItem').onclick = addItem;
-$('btnSimpanKirim').onclick = () => simpan(true);
-$('btnSimpan').onclick = () => simpan(false);
+$('btnSimpanKirim').onclick = () => simpan('wa');
+$('btnSimpan').onclick = () => simpan('print');
 $('btnReset').onclick = async () => { if (await yakin('Kosongkan form?', 'Semua isian transaksi ini akan dihapus.', 'Ya, kosongkan')) { resetForm(); refreshPreview(); } };
 $('btnCopy').onclick = () => navigator.clipboard.writeText($('preview').textContent).then(() => toast('Teks nota disalin'));
 
@@ -1121,7 +1118,7 @@ function renderRiwayat(){
       <div style="margin-top:4px"><b>${rp(h.total)}</b>${h.sisa > 0 ? ` <span class="muted">(sisa ${rp(h.sisa)})</span>` : ''}${adaMetode(t) ? ` <span class="muted">· ${esc(t.metode)}</span>` : ''}</div>
       <div class="actions">
         <button class="btn wa sm" data-act="nota" data-id="${id}">Kirim ulang nota</button>
-        <button class="btn acc sm" data-act="cetak" data-id="${id}">Cetak struk</button>
+        <button class="btn acc sm" data-act="cetak" data-id="${id}">🖨 Print</button>
         ${t.progres === 'Diproses' ? `<button class="btn sm" data-act="selesai" data-id="${id}">Selesai + kabari WA</button>` : ''}
         ${t.progres === 'Selesai' ? `<button class="btn sm" data-act="diambil" data-id="${id}">Tandai diambil</button>` : ''}
         ${t.status !== 'Lunas' ? `<button class="btn sec sm" data-act="lunas" data-id="${id}">Tandai lunas</button>` : ''}
@@ -1261,7 +1258,7 @@ function renderSetting(){
     : `Masuk sebagai <b>${esc(conn.nama || conn.user || '-')}</b> (${esc(conn.user || '-')})`;
   // alamat server sengaja tidak ditampilkan
   $('serverInfo').textContent = conn.demo ? '' : 'Server: Google Sheets ' + (isServer() ? '(tersambung)' : '');
-  $('pMode').value = prn.mode; $('pLebar').value = String(prn.lebar); $('pSyarat').checked = !!prn.syarat; $('pWajib').checked = !!prn.wajib;
+  $('pMode').value = prn.mode; $('pLebar').value = String(prn.lebar); $('pSyarat').checked = !!prn.syarat;
 }
 $('btnSaveSetting').onclick = async () => {
   const baru = { ...settings };
@@ -1274,12 +1271,15 @@ $('btnSaveSetting').onclick = async () => {
   toast('Pengaturan disimpan');
 };
 // printer (per perangkat)
-['pMode','pLebar','pSyarat','pWajib'].forEach(id => $(id).addEventListener('change', () => {
+['pMode','pLebar','pSyarat'].forEach(id => $(id).addEventListener('change', () => {
   if (id === 'pMode') putuskanPrinter();
-  prn = { ...prn, mode: $('pMode').value, lebar: +$('pLebar').value, syarat: $('pSyarat').checked, wajib: $('pWajib').checked };
+  prn = { ...prn, mode: $('pMode').value, lebar: +$('pLebar').value, syarat: $('pSyarat').checked };
   simpanPrn();
 }));
-$('pbBtn').onclick = () => printerSiap() ? putuskanPrinter() : hubungkanPrinter();
+$('pbBtn').onclick = () => {
+  if (prn.mode === 'rawbt') return printerSiap() ? cetak(contohTrx()) : aturRawbt();
+  return printerSiap() ? putuskanPrinter() : hubungkanPrinter();
+};
 $('btnPrnHubung').onclick = () => hubungkanPrinter();
 $('btnPrnPutus').onclick = () => putuskanPrinter();
 $('btnLihatStruk').onclick = () => lihatStruk(contohTrx(), 'Contoh struk');
