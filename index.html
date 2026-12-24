@@ -7,10 +7,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<title>Kasir 3Ibu Laundry</title>
+<title>Kasir 3Mom's Laundry</title>
 <style>
   :root{
-    /* Palet 3Ibu Laundry (dari banner brand) */
+    /* Palet 3Mom's Laundry (dari banner brand) */
     --bg:#f2f5fb; --card:#fff; --ink:#151b3a; --muted:#5d6584; --line:#dbe1ee;
     --pri:#1445a0; --pri2:#0b3192; --navy:#1a2078; --acc:#ff7220; --red:#c03c3c;
     --warn:#c2560f; --bad:#c03c3c; --wa:#e7f8dd;
@@ -50,15 +50,18 @@
   .btn.sm{padding:6px 10px;font-size:13px;font-weight:500}
   .btn.bad{background:#fff;color:var(--bad);border:1px solid var(--bad)}
   .btn.wa{background:#25d366;color:#08311a}
+  .btn.acc{background:var(--acc);color:#fff}
   .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
   .item-row{display:grid;grid-template-columns:1fr 90px 110px 34px;gap:6px;align-items:center;margin-bottom:6px}
   @media (max-width:480px){.item-row{grid-template-columns:1fr 70px 34px}.item-row .sub{display:none}}
   .item-row .sub{font-size:13px;text-align:right;color:var(--muted)}
-  .x{background:#fff;border:1px solid var(--line);border-radius:8px;height:38px;cursor:pointer;color:var(--bad)}
+  .x{background:#fff;border:1px solid var(--line);border-radius:8px;height:38px;width:38px;cursor:pointer;color:var(--bad)}
   .preview{background:var(--wa);border-radius:10px;padding:12px;white-space:pre-wrap;font-family:system-ui,sans-serif;font-size:14px;line-height:1.45;max-height:70vh;overflow:auto;border:1px solid #cfe8c2}
+  .preview.struk{background:#fff;border:1px dashed #b9c2d6;font-family:ui-monospace,"DejaVu Sans Mono",Consolas,monospace;font-size:12.5px;line-height:1.35;width:fit-content;max-width:100%;margin:0 auto}
   .total-box span:last-child{color:var(--acc)}
   .total-box{display:flex;justify-content:space-between;font-weight:700;font-size:17px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
   .muted{color:var(--muted);font-size:13px}
+  .info-ok{color:#0b5e47}.info-new{color:var(--pri2)}
   .badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600}
   .b-lunas{background:#dff3ea;color:#0b5e47}.b-belum{background:#fde7e5;color:var(--bad)}.b-dp{background:#fff0dc;color:var(--warn)}
   .b-proses{background:#e6edfb;color:var(--pri2)}.b-selesai{background:#dff3ea;color:#0b5e47}.b-diambil{background:#eceff1;color:#455a64}
@@ -68,11 +71,18 @@
   th,td{padding:6px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
   th{color:var(--muted);font-weight:600;font-size:13px}
   td input,td select{padding:6px 8px}
-  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d2329;color:#fff;padding:10px 16px;border-radius:8px;opacity:0;transition:.25s;pointer-events:none;z-index:60;max-width:90vw}
+  @media (max-width:600px){
+    #tabelLayanan thead{display:none}
+    #tbLayanan tr{display:grid;grid-template-columns:1fr 1fr 1fr 38px;gap:6px;align-items:end;padding:10px 0;border-bottom:1px solid var(--line)}
+    #tbLayanan td{border:0;padding:0}
+    #tbLayanan td:first-child{grid-column:1/-1}
+    #tbLayanan td[data-label]::before{content:attr(data-label);display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
+  }
+  .empty{padding:14px;text-align:center;color:var(--muted);font-size:14px;border:1px dashed var(--line);border-radius:10px}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d2329;color:#fff;padding:10px 16px;border-radius:8px;opacity:0;transition:.25s;pointer-events:none;z-index:90;max-width:90vw}
   .toast.show{opacity:1}
   .stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-  .stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:140px;flex:1}
-  .stat{border-left:4px solid var(--pri)}
+  .stat{background:#fff;border:1px solid var(--line);border-left:4px solid var(--pri);border-radius:10px;padding:8px 12px;min-width:140px;flex:1}
   .stat b{display:block;font-size:17px;color:var(--navy)}
   .login{position:fixed;inset:0;z-index:70;background:linear-gradient(160deg,var(--pri2),var(--pri) 55%,#5a4a8a 80%,var(--acc));display:none;align-items:center;justify-content:center;padding:18px;overflow:auto}
   .login.show{display:flex}
@@ -86,10 +96,10 @@
   .login-err{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px}
   .linkbtn{background:none;border:0;color:var(--pri);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer;padding:6px 0}
   details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:10px}
-  .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:80;padding:14px}
   .modal.show{display:flex}
   .modal-box{background:#fff;border-radius:14px;padding:16px;width:min(520px,100%);max-height:92vh;display:flex;flex-direction:column}
-  .modal-box h2{margin:0 0 10px;font-size:17px}
+  .modal-box h2{margin:0 0 10px;font-size:17px;color:var(--navy)}
   .modal-box .preview{max-height:55vh}
   .modal-box .actions .btn{flex:1}
 </style>
@@ -99,16 +109,16 @@
   <div class="brand">
     <img src="icons/icon-192.png" alt="">
     <div style="min-width:0">
-      <h1 id="hdrNama">3Ibu Laundry</h1>
+      <h1 id="hdrNama">3Mom's Laundry</h1>
       <small id="hdrSlogan">"Bersih Itu Gaya Hidup"</small>
     </div>
   </div>
-  <button class="sync" id="syncBadge" title="Ketuk untuk sinkron ulang">Mode lokal</button>
+  <button class="sync" id="syncBadge" title="Ketuk untuk sinkron ulang">Mode demo</button>
 </header>
 <nav>
   <button data-tab="baru" class="active">Transaksi Baru</button>
   <button data-tab="riwayat">Riwayat</button>
-  <button data-tab="layanan">Layanan &amp; Harga</button>
+  <button data-tab="layanan">Layanan &amp; Parfum</button>
   <button data-tab="pengaturan">Pengaturan</button>
 </nav>
 
@@ -119,11 +129,13 @@
     <div>
       <div class="card">
         <h2>Pelanggan</h2>
-        <label>Nama pelanggan *</label>
-        <input id="fNama" list="dlPelanggan" placeholder="mis. B Yani" autocomplete="off">
-        <datalist id="dlPelanggan"></datalist>
         <label>No HP / WhatsApp *</label>
-        <input id="fHp" inputmode="tel" placeholder="08xxxxxxxxxx">
+        <input id="fHp" inputmode="tel" list="dlHp" placeholder="08xxxxxxxxxx" autocomplete="off">
+        <datalist id="dlHp"></datalist>
+        <div class="muted" id="hpInfo" style="margin-top:4px;min-height:16px"></div>
+        <label>Nama pelanggan *</label>
+        <input id="fNama" list="dlNama" placeholder="Nama Pelanggan" autocomplete="off">
+        <datalist id="dlNama"></datalist>
         <div class="row">
           <div><label>Kasir</label><input id="fKasir"></div>
           <div><label>Parfum</label><select id="fParfum"></select></div>
@@ -144,7 +156,7 @@
       <div class="card">
         <h2>Detail Pakaian</h2>
         <div class="row">
-          <div style="flex:0 0 110px"><label>Jumlah (pcs) *</label><input type="number" min="0" id="fPcs" inputmode="numeric" placeholder="33"></div>
+          <div style="flex:0 0 110px"><label>Jumlah (pcs)</label><input type="number" min="0" id="fPcs" inputmode="numeric" placeholder="opsional"></div>
           <div><label>Rincian (opsional)</label><input id="fRincian" placeholder="Kaos 10, Celana 8, Kemeja 5"></div>
         </div>
         <label>Catatan (opsional)</label>
@@ -154,17 +166,14 @@
       <div class="card">
         <h2>Pembayaran</h2>
         <div class="row">
-          <div><label>Diskon (Rp)</label><input type="number" min="0" id="fDiskon" inputmode="numeric" value="0"></div>
           <div><label>Status</label>
             <select id="fStatus"><option>Belum Bayar</option><option>Lunas</option><option>DP</option></select>
           </div>
-        </div>
-        <div class="row">
-          <div><label>Metode bayar</label>
-            <select id="fMetode"><option>-</option><option>Tunai</option><option>Transfer</option><option>QRIS</option></select>
+          <div id="wrapMetode" style="display:none"><label>Metode bayar</label>
+            <select id="fMetode"><option>Tunai</option><option>QRIS</option></select>
           </div>
-          <div id="wrapDibayar" style="display:none"><label>Jumlah DP (Rp)</label><input type="number" min="0" id="fDibayar" inputmode="numeric" value="0"></div>
         </div>
+        <div id="wrapDibayar" style="display:none"><label>Jumlah DP (Rp)</label><input type="number" min="0" id="fDibayar" inputmode="numeric" value="0"></div>
         <div class="total-box"><span>Total</span><span id="lblTotal">Rp 0</span></div>
         <div class="actions">
           <button class="btn wa" id="btnSimpanKirim">Simpan &amp; Kirim WA</button>
@@ -176,7 +185,7 @@
 
     <div>
       <div class="card" style="position:sticky;top:120px">
-        <h2>Pratinjau Nota (seperti di WhatsApp)</h2>
+        <h2>Pratinjau Nota</h2>
         <div class="preview" id="preview"></div>
         <div class="actions"><button class="btn sec sm" id="btnCopy">Salin teks nota</button></div>
       </div>
@@ -201,20 +210,32 @@
   <div id="listTrx"></div>
 </section>
 
-<!-- ============ LAYANAN ============ -->
+<!-- ============ LAYANAN & PARFUM ============ -->
 <section class="tab" id="tab-layanan">
   <div class="card">
     <h2>Daftar Layanan &amp; Harga</h2>
     <div style="overflow-x:auto">
-    <table>
+    <table id="tabelLayanan">
       <thead><tr><th>Nama layanan</th><th style="width:100px">Satuan</th><th style="width:120px">Harga (Rp)</th><th style="width:100px">Durasi (jam)</th><th style="width:44px"></th></tr></thead>
       <tbody id="tbLayanan"></tbody>
     </table>
     </div>
+    <div id="layananKosong" class="empty" style="display:none;margin-top:8px">Belum ada layanan. Tekan <b>+ Tambah layanan</b> untuk mulai.</div>
     <div class="actions">
       <button class="btn sec sm" id="btnAddLayanan">+ Tambah layanan</button>
       <button class="btn" id="btnSaveLayanan">Simpan daftar layanan</button>
     </div>
+    <p class="muted" id="layananBelumSimpan" style="display:none;color:var(--warn)">Ada perubahan yang belum disimpan.</p>
+  </div>
+
+  <div class="card">
+    <h2>Daftar Parfum</h2>
+    <div id="listParfum"></div>
+    <div class="actions">
+      <button class="btn sec sm" id="btnAddParfum">+ Tambah parfum</button>
+      <button class="btn" id="btnSaveParfum">Simpan daftar parfum</button>
+    </div>
+    <p class="muted" id="parfumBelumSimpan" style="display:none;color:var(--warn)">Ada perubahan yang belum disimpan.</p>
   </div>
 </section>
 
@@ -223,7 +244,7 @@
   <div class="card">
     <h2>Akun</h2>
     <p id="akunInfo" style="margin:0"></p>
-    <p class="muted" id="serverInfo" style="margin:4px 0 0;word-break:break-all"></p>
+    <p class="muted" id="serverInfo" style="margin:4px 0 0"></p>
     <div class="actions">
       <button class="btn bad" id="btnLogout">Keluar</button>
     </div>
@@ -239,7 +260,6 @@
         <div><label>Nama kasir default</label><input id="sKasir"></div>
         <div><label>Awalan no nota</label><input id="sPrefix"></div>
       </div>
-      <label>Pilihan parfum (pisahkan dengan koma)</label><input id="sParfum">
     </div>
     <div class="card">
       <h2>Syarat &amp; Ketentuan</h2>
@@ -249,12 +269,35 @@
       <div class="actions"><button class="btn" id="btnSaveSetting">Simpan pengaturan</button></div>
     </div>
   </div>
+
+  <div class="card">
+    <h2>Printer Struk (Bluetooth)</h2>
+    <p class="muted" style="margin-top:0">Pengaturan ini hanya untuk HP ini. Panduan lengkap ada di PANDUAN.md bagian printer.</p>
+    <div class="row wrap-sm">
+      <div><label>Cara mencetak</label>
+        <select id="pMode">
+          <option value="rawbt">Lewat aplikasi RawBT (semua printer Bluetooth)</option>
+          <option value="ble">Bluetooth langsung dari Chrome (printer BLE)</option>
+        </select>
+      </div>
+      <div><label>Ukuran kertas</label>
+        <select id="pLebar"><option value="32">58 mm</option><option value="48">80 mm</option></select>
+      </div>
+    </div>
+    <label class="chk"><input type="checkbox" id="pSyarat"> Cetak syarat &amp; ketentuan di struk</label>
+    <div class="actions">
+      <button class="btn sec" id="btnLihatStruk">Lihat contoh struk</button>
+      <button class="btn acc" id="btnTesCetak">Tes cetak</button>
+    </div>
+    <p class="muted" id="pStatus"></p>
+  </div>
+
   <div class="card">
     <h2>Cadangan Data</h2>
-    <p class="muted">Saat tersambung ke Google Sheets, semua data sudah tersimpan di Sheet. Pada mode lokal, unduh cadangan secara rutin.</p>
+    <p class="muted">Saat tersambung ke Google Sheets, semua data sudah tersimpan di Sheet. Pada mode demo, unduh cadangan secara rutin.</p>
     <div class="actions">
       <button class="btn sec" id="btnExport">Unduh cadangan (JSON)</button>
-      <label class="btn sec" style="margin:0">Pulihkan dari file (mode lokal)<input type="file" id="fileImport" accept=".json" style="display:none"></label>
+      <label class="btn sec" style="margin:0">Pulihkan dari file (mode demo)<input type="file" id="fileImport" accept=".json" style="display:none"></label>
     </div>
   </div>
 </section>
@@ -265,7 +308,7 @@
   <form class="login-box" id="loginForm" autocomplete="on">
     <div class="logo">
       <img src="icons/icon-192.png" alt="">
-      <h1>3Ibu Laundry</h1>
+      <h1>3Mom's Laundry</h1>
       <span class="tag">"Bersih Itu Gaya Hidup"</span>
     </div>
     <label>Username</label>
@@ -276,7 +319,7 @@
     <details id="lServerWrap">
       <summary>Pengaturan server</summary>
       <label>URL Web App (Apps Script)</label>
-      <input id="lUrl" placeholder="https://script.google.com/macros/s/..../exec">
+      <input id="lUrl" type="password" placeholder="https://script.google.com/macros/s/..../exec" autocomplete="off">
     </details>
     <div class="login-err" id="lErr"></div>
     <button class="btn" id="lBtn" style="width:100%;margin-top:4px">Masuk</button>
@@ -286,15 +329,25 @@
   </form>
 </div>
 
-<!-- Modal kirim WA -->
+<!-- Modal nota (kirim WA / cetak) -->
 <div class="modal" id="modal">
   <div class="modal-box">
     <h2 id="mTitle"></h2>
     <div class="preview" id="mPreview"></div>
-    <div class="actions">
+    <div class="actions" id="mActions">
       <a class="btn wa" id="mWa" target="_blank" rel="noopener">Kirim ke WhatsApp</a>
+      <button class="btn acc" id="mPrint">Cetak struk</button>
       <button class="btn sec" id="mClose">Tutup</button>
     </div>
+  </div>
+</div>
+
+<!-- Modal konfirmasi / pilihan -->
+<div class="modal" id="ask">
+  <div class="modal-box" style="width:min(400px,100%)">
+    <h2 id="askTitle"></h2>
+    <p id="askText" style="margin:0 0 4px"></p>
+    <div class="actions" id="askBtns"></div>
   </div>
 </div>
 
@@ -302,57 +355,32 @@
 
 <script>
 /* ================== DATA & PENYIMPANAN ================== */
-const KEY = { set:'lndry_settings', lay:'lndry_layanan', trx:'lndry_transaksi', conn:'lndry_conn' };
+const KEY = { set:'lndry_settings', lay:'lndry_layanan', trx:'lndry_transaksi', pel:'lndry_pelanggan', conn:'lndry_conn', prn:'lndry_printer' };
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
 const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
 const DEFAULT_SETTINGS = {
-  nama: '3Ibu Laundry',
+  nama: "3Mom's Laundry",
   slogan: 'Bersih Itu Gaya Hidup',
   alamat: 'Jl. Raya Surabaya, depan Masjid Klatakan, Desa Klatakan, Kec. Kendit, Kab. Situbondo, Jawa Timur',
   hp: '0823-2397-2648',
   kasir: 'Kasir',
   prefix: 'TRX',
-  parfum: 'Molto Blue, Sakura, Lavender, Downy, Tanpa Parfum',
+  parfum: 'Sakura, Molto Blue, Tanpa Parfum',
   syarat: [
-    'Pengaduan/komplain maksimal 1x24 jam sejak tanggal selesai/pengambilan.',
-    'Kerusakan luntur, susut dan berkerut akibat proses pencucian bukan tanggung jawab kami.',
-    'Jumlah pakaian yang tidak dihitung oleh pelanggan bukan tanggung jawab kami dan hitungan kami yang dianggap benar.',
-    'Kami tidak bertanggung jawab apabila terjadi keadaan memaksa/Force Majeure (banjir, kebakaran, gempa bumi, dan huru-hara).',
-    'Cucian yang tidak diambil lebih dari 30 hari di luar tanggung jawab kami.'
+    'Keluhan dapat disampaikan paling lambat 24 jam setelah cucian selesai atau diambil.',
+    'Pakaian yang luntur, menyusut, atau kusut karena proses pencucian berada di luar tanggung jawab kami.',
+    'Apabila pelanggan tidak ikut menghitung jumlah pakaian saat penyerahan, maka jumlah yang kami catat dianggap benar.',
+    'Kami tidak menanggung kerugian akibat keadaan di luar kendali (force majeure) seperti banjir, kebakaran, gempa bumi, dan kerusuhan.'
   ].join('\n'),
-  penutup: 'Terima kasih sudah menggunakan jasa 3Ibu Laundry.'
+  penutup: "Terima kasih telah mempercayakan cucian Anda kepada 3Mom's Laundry."
 };
-const defaultLayanan = () => [
-  { id: uid(), nama: 'Cuci Kering (Reguler)',  satuan: 'kg',  harga: 5000,  durasi: 72 },
-  { id: uid(), nama: 'Cuci Setrika (Reguler)', satuan: 'kg',  harga: 7000,  durasi: 72 },
-  { id: uid(), nama: 'Cuci Setrika (Express)', satuan: 'kg',  harga: 10000, durasi: 24 },
-  { id: uid(), nama: 'Setrika Saja',           satuan: 'kg',  harga: 5000,  durasi: 48 },
-  { id: uid(), nama: 'Bed Cover',              satuan: 'pcs', harga: 25000, durasi: 72 },
-  { id: uid(), nama: 'Selimut',                satuan: 'pcs', harga: 15000, durasi: 72 },
-];
 
 let settings  = { ...DEFAULT_SETTINGS, ...load(KEY.set, {}) };
-let layanan   = load(KEY.lay, null) || defaultLayanan();
+let layanan   = load(KEY.lay, []);        // kosong: pemilik yang mengisi sendiri
 let transaksi = load(KEY.trx, []);
-// Isi dengan URL Web App setelah Apps Script di-deploy, agar kasir cukup login tanpa mengisi URL.
-const API_URL_BAWAAN = 'https://script.google.com/macros/s/AKfycbzfP96doc4LRuXxa6eXIdxf7ErY8k3HCYfJfXwP_ogtAy16-kf6MuhqurSdUOa-t7KM/exec';
-
-function loadConn(){
-  let c = load(KEY.conn, null);
-  if (!c) { try { c = JSON.parse(sessionStorage.getItem(KEY.conn)); } catch {} }
-  c = c || { url: '', token: '' };
-  if (API_URL_BAWAAN) c.url = API_URL_BAWAAN;
-  return c;
-}
-function saveConn(ingat){
-  localStorage.removeItem(KEY.conn); sessionStorage.removeItem(KEY.conn);
-  (ingat ? localStorage : sessionStorage).setItem(KEY.conn, JSON.stringify(conn));
-}
-let conn = loadConn();
-const isServer = () => !!(conn.url && conn.token && !conn.demo);
-const sudahMasuk = () => !!(conn.token || conn.demo);
-const cacheAll = () => { save(KEY.set, settings); save(KEY.lay, layanan); save(KEY.trx, transaksi); };
+let pelanggan = load(KEY.pel, []);        // [{hp:'628..', nama}]
+let prn       = { mode: 'rawbt', lebar: 32, syarat: false, ...load(KEY.prn, {}) };
 
 /* ================== UTIL ================== */
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
@@ -369,17 +397,46 @@ function normHp(hp){
   else if (d.startsWith('8')) d = '62' + d;
   return d;
 }
-function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
+const hpLokal = hp => { const d = normHp(hp); return d.startsWith('62') ? '0' + d.slice(2) : d; };
+const parfumList = () => String(settings.parfum || '').split(',').map(s => s.trim()).filter(Boolean);
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2800); }
+
+/** Dialog pilihan. tombol: [{label, value, cls}] → Promise(value | null) */
+function tanya(judul, teks, tombol){
+  return new Promise(res => {
+    $('askTitle').textContent = judul;
+    $('askText').textContent = teks || '';
+    $('askBtns').innerHTML = '';
+    const tutup = v => { $('ask').classList.remove('show'); res(v); };
+    tombol.forEach(b => {
+      const el = document.createElement('button');
+      el.className = 'btn ' + (b.cls || '');
+      el.textContent = b.label;
+      el.onclick = () => tutup(b.value);
+      $('askBtns').appendChild(el);
+    });
+    $('ask').classList.add('show');
+  });
+}
+const yakin = (judul, teks, labelYa = 'Ya, hapus') =>
+  tanya(judul, teks, [{ label: 'Batal', value: false, cls: 'sec' }, { label: labelYa, value: true, cls: 'bad' }]);
+
+/* ================== WHATSAPP ================== */
 const waUrl = (hp, text) => `https://wa.me/${normHp(hp)}?text=${encodeURIComponent(text)}`;
 const kirimWA = (hp, text) => window.open(waUrl(hp, text), '_blank');
-function tanyaKirimWA(judul, hp, text){
+let modalTrx = null;
+function bukaNota(judul, t){
+  modalTrx = t;
   $('mTitle').textContent = judul;
-  $('mPreview').textContent = text;
-  $('mWa').href = waUrl(hp, text);
+  $('mPreview').className = 'preview';
+  $('mPreview').textContent = teksNota(t);
+  $('mWa').style.display = ''; $('mPrint').style.display = '';
+  $('mWa').href = waUrl(t.hp, teksNota(t));
   $('modal').classList.add('show');
 }
 $('mClose').onclick = () => $('modal').classList.remove('show');
 $('mWa').addEventListener('click', () => setTimeout(() => $('modal').classList.remove('show'), 300));
+$('mPrint').onclick = () => { if (modalTrx) cetak(modalTrx); };
 
 function nextNoNotaLokal(date){
   const ymd = String(date.getFullYear()).slice(2) + pad(date.getMonth()+1) + pad(date.getDate());
@@ -388,16 +445,35 @@ function nextNoNotaLokal(date){
   return base + String((used.length ? Math.max(...used) : 0) + 1).padStart(3, '0');
 }
 
-/* ================== SERVER (Google Apps Script) ================== */
+/* ================== SERVER (Google Apps Script) & LOGIN STATE ================== */
+// URL Web App Apps Script. Diganti setelah deploy di akun Google laundry.
+const API_URL_BAWAAN = 'https://script.google.com/macros/s/AKfycbyB2rMCTy3BhGzgzQNz8okQJAqQRplj2oxnKaetDaojJpsjMc7jvoFQ-y3Wk5NuwS7_2A/exec';
+
+function loadConn(){
+  let c = load(KEY.conn, null);
+  if (!c) { try { c = JSON.parse(sessionStorage.getItem(KEY.conn)); } catch {} }
+  c = c || { url: '', token: '' };
+  if (API_URL_BAWAAN) c.url = API_URL_BAWAAN;
+  return c;
+}
+function saveConn(ingat){
+  localStorage.removeItem(KEY.conn); sessionStorage.removeItem(KEY.conn);
+  (ingat ? localStorage : sessionStorage).setItem(KEY.conn, JSON.stringify(conn));
+}
+let conn = loadConn();
+const isServer = () => !!(conn.url && conn.token && !conn.demo);
+const sudahMasuk = () => !!(conn.token || conn.demo);
+const cacheAll = () => { save(KEY.set, settings); save(KEY.lay, layanan); save(KEY.trx, transaksi); save(KEY.pel, pelanggan); };
+
 async function api(body){
   let res;
   try {
     // text/plain = "simple request", tidak memicu CORS preflight di Apps Script
     res = await fetch(conn.url, { method: 'POST', body: JSON.stringify({ ...body, token: conn.token }) });
-  } catch { throw new Error('Tidak ada internet / URL salah'); }
+  } catch { throw new Error('Tidak ada internet / server tidak bisa dihubungi'); }
   const txt = await res.text();
   let d;
-  try { d = JSON.parse(txt); } catch { throw new Error('Respon bukan JSON. Pastikan akses Web App = "Siapa saja" (Anyone)'); }
+  try { d = JSON.parse(txt); } catch { throw new Error('Server tidak merespon dengan benar. Pastikan akses Web App = "Siapa saja"'); }
   if (d.error === 'SESI_HABIS') { keluarLokal(); throw new Error('Sesi berakhir, silakan login lagi'); }
   if (!d.ok) throw new Error(d.error || 'Gagal');
   return d;
@@ -408,6 +484,11 @@ function setSync(state, msg){
   b.style.background = state === 'err' ? '#b3261e' : 'rgba(255,255,255,.15)';
   b.title = msg || 'Ketuk untuk sinkron ulang';
 }
+function pelangganDariTransaksi(){
+  const m = new Map();
+  [...transaksi].reverse().forEach(t => { const hp = normHp(t.hp); if (hp && t.nama) m.set(hp, { hp, nama: t.nama }); });
+  return [...m.values()];
+}
 let syncing = false;
 async function sync({ silent = false, full = false } = {}){
   if (!isServer()) { setSync('lokal'); return false; }
@@ -417,13 +498,13 @@ async function sync({ silent = false, full = false } = {}){
     const d = await api({ action: 'all' });
     settings = { ...DEFAULT_SETTINGS, ...d.settings };
     if (!Object.keys(d.settings || {}).length) await api({ action: 'saveSettings', settings });
-    if (d.layanan && d.layanan.length) layanan = d.layanan;
-    else await api({ action: 'saveLayanan', layanan });
+    layanan = d.layanan || [];
     transaksi = d.transaksi || [];
+    pelanggan = Array.isArray(d.pelanggan) ? d.pelanggan : pelangganDariTransaksi();
     cacheAll();
     const aktif = document.querySelector('nav button.active').dataset.tab;
     if (full || aktif !== 'pengaturan') renderSetting();
-    if (full || aktif !== 'layanan') renderLayanan();
+    if (full || aktif !== 'layanan') { renderLayanan(); renderParfumEditor(); }
     fillParfum(); fillPelanggan(); renderRiwayat(); renderItems(); refreshPreview();
     setSync('ok');
     return true;
@@ -437,6 +518,15 @@ $('syncBadge').onclick = () => sync({ full: true });
 setInterval(() => { if (document.visibilityState === 'visible') sync({ silent: true }); }, 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync({ silent: true }); });
 
+function catatPelangganLokal(t){
+  const hp = normHp(t.hp);
+  if (!hp || !t.nama) return;
+  const i = pelanggan.findIndex(p => p.hp === hp);
+  if (i < 0) pelanggan.push({ hp, nama: t.nama }); else pelanggan[i].nama = t.nama;
+  save(KEY.pel, pelanggan);
+}
+const cariPelanggan = hp => { const h = normHp(hp); return h.length >= 10 ? pelanggan.find(p => p.hp === h) : null; };
+
 /** Simpan/ubah transaksi (server atau lokal). Mengembalikan transaksi final (dengan no nota). */
 async function persistTrx(t){
   if (isServer()) {
@@ -448,10 +538,11 @@ async function persistTrx(t){
   const i = transaksi.findIndex(x => x.id === t.id);
   if (i < 0) transaksi.unshift(t); else transaksi[i] = t;
   save(KEY.trx, transaksi);
+  catatPelangganLokal(t);
   return t;
 }
 
-/* ================== TEKS NOTA ================== */
+/* ================== TEKS NOTA (WHATSAPP) ================== */
 const GARIS = '------------------------------------';
 function hitung(t){
   const subtotal = t.items.reduce((s, i) => s + i.qty * i.harga, 0);
@@ -459,6 +550,7 @@ function hitung(t){
   const dibayar = t.status === 'Lunas' ? total : t.status === 'DP' ? Math.min(t.dibayar || 0, total) : 0;
   return { subtotal, total, dibayar, sisa: total - dibayar };
 }
+const adaMetode = t => t.status !== 'Belum Bayar' && t.metode && t.metode !== '-';
 function teksNota(t){
   const h = hitung(t);
   const L = [];
@@ -482,21 +574,19 @@ function teksNota(t){
     L.push(`   ${num(i.qty)} ${i.satuan} x ${rp(i.harga)} = ${rp(i.qty * i.harga)}`);
   });
   L.push(GARIS);
-  L.push(`Jumlah Pakaian : ${t.pcs ? t.pcs + ' pcs' : '-'}`);
+  if (t.pcs) L.push(`Jumlah Pakaian : ${t.pcs} pcs`);
   if (t.rincian) L.push(`Rincian : ${t.rincian}`);
   L.push(`Parfum : ${t.parfum || '-'}`);
   if (t.catatan) L.push(`Catatan : ${t.catatan}`);
   L.push(GARIS);
-  L.push(`Subtotal : ${rp(h.subtotal)}`);
-  L.push(`Diskon : ${rp(t.diskon)}`);
   L.push(`*Total : ${rp(h.total)}*`);
   L.push(GARIS);
   L.push('*PEMBAYARAN*');
-  L.push(`Metode : ${t.metode || '-'}`);
+  if (adaMetode(t)) L.push(`Metode : ${t.metode}`);
   L.push(`Dibayar : ${rp(h.dibayar)}`);
   if (h.sisa > 0) L.push(`Sisa : ${rp(h.sisa)}`);
   L.push(`Status : *${t.status.toUpperCase()}*`);
-  const syarat = (settings.syarat || '').split('\n').map(s => s.trim()).filter(Boolean);
+  const syarat = daftarSyarat();
   if (syarat.length){
     L.push(GARIS);
     L.push('*Syarat & Ketentuan:*');
@@ -505,6 +595,7 @@ function teksNota(t){
   if (settings.penutup){ L.push(''); L.push(settings.penutup); }
   return L.join('\n');
 }
+const daftarSyarat = () => (settings.syarat || '').split('\n').map(s => s.trim()).filter(Boolean);
 function teksSelesai(t){
   const h = hitung(t);
   return [
@@ -512,7 +603,7 @@ function teksSelesai(t){
     '',
     `Cucian Anda dengan No Nota *${t.noNota}* sudah *SELESAI* dan siap diambil di *${settings.nama}*.`,
     '',
-    `Jumlah Pakaian : ${t.pcs ? t.pcs + ' pcs' : '-'}`,
+    t.pcs ? `Jumlah Pakaian : ${t.pcs} pcs` : null,
     `Total : ${rp(h.total)}`,
     h.sisa > 0 ? `Sisa yang harus dibayar : *${rp(h.sisa)}*` : 'Status : *LUNAS*',
     '',
@@ -521,9 +612,145 @@ function teksSelesai(t){
   ].filter(x => x !== null).join('\n');
 }
 
+/* ================== STRUK PRINTER (ESC/POS) ================== */
+// Huruf di luar ASCII diganti agar tidak jadi simbol aneh di printer thermal.
+const ascii = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/[•·]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/[^\x20-\x7E]/g, '');
+function bungkus(s, W){
+  const out = [];
+  ascii(s).split('\n').forEach(par => {
+    let line = '';
+    par.split(' ').forEach(w => {
+      while (w.length > W) { if (line) { out.push(line); line = ''; } out.push(w.slice(0, W)); w = w.slice(W); }
+      if (!line) line = w; else if ((line + ' ' + w).length <= W) line += ' ' + w; else { out.push(line); line = w; }
+    });
+    out.push(line);
+  });
+  return out;
+}
+/** Membuat struk: {bytes: Uint8Array ESC/POS, teks: pratinjau} */
+function buatStruk(t, opsi = prn){
+  const W = +opsi.lebar || 32;
+  const b = [], teks = [];
+  const raw = (...x) => b.push(...x);
+  const tulis = s => { for (const ch of ascii(s)) b.push(ch.charCodeAt(0)); b.push(0x0A); teks.push(ascii(s)); };
+  const align = a => raw(0x1B, 0x61, a);          // 0 kiri, 1 tengah
+  const tebal = on => raw(0x1B, 0x45, on ? 1 : 0);
+  const tinggi = on => raw(0x1D, 0x21, on ? 0x01 : 0x00); // huruf tinggi ganda
+  const garis = () => tulis('-'.repeat(W));
+  const tengah = s => bungkus(s, W).forEach(l => { tulis(l); teks[teks.length-1] = l.padStart(Math.floor((W + l.length) / 2)); });
+  const kiriKanan = (kiri, kanan) => {
+    kiri = ascii(kiri); kanan = ascii(kanan);
+    const sp = W - kiri.length - kanan.length;
+    if (sp >= 1) tulis(kiri + ' '.repeat(sp) + kanan);
+    else { bungkus(kiri, W).forEach(tulis); tulis(kanan.padStart(W)); }
+  };
+  const label = (k, v) => bungkus(`${k.padEnd(9)}: ${v}`, W).forEach(tulis);
+  const h = hitung(t);
+
+  raw(0x1B, 0x40);                       // reset printer
+  align(1); tebal(true); tinggi(true); tengah(settings.nama); tinggi(false); tebal(false);
+  if (settings.slogan) tengah(`"${settings.slogan}"`);
+  if (settings.alamat) tengah(settings.alamat);
+  if (settings.hp) tengah(`HP: ${settings.hp}`);
+  align(0); garis();
+  label('No Nota', t.noNota || '-');
+  label('Pelanggan', t.nama || '-');
+  label('No HP', t.hp || '-');
+  label('Kasir', t.kasir || '-');
+  label('Masuk', fmtTgl(t.masuk).replace(' - ', ' '));
+  label('Selesai', fmtTgl(t.est).replace(' - ', ' '));
+  garis();
+  t.items.forEach(i => {
+    bungkus(i.nama, W).forEach(tulis);
+    kiriKanan(`  ${num(i.qty)} ${i.satuan} x ${num(i.harga)}`, num(i.qty * i.harga));
+  });
+  garis();
+  if (t.pcs) label('Jml Pcs', `${t.pcs} pcs`);
+  if (t.rincian) label('Rincian', t.rincian);
+  label('Parfum', t.parfum || '-');
+  if (t.catatan) label('Catatan', t.catatan);
+  garis();
+  tebal(true); kiriKanan('TOTAL', rp(h.total)); tebal(false);
+  if (adaMetode(t)) kiriKanan('Metode', t.metode);
+  if (t.status === 'DP') { kiriKanan('DP', rp(h.dibayar)); kiriKanan('Sisa', rp(h.sisa)); }
+  tebal(true); kiriKanan('Status', t.status.toUpperCase()); tebal(false);
+  if (opsi.syarat) {
+    const syarat = daftarSyarat();
+    if (syarat.length) { garis(); tulis('Syarat & Ketentuan:'); syarat.forEach((s, i) => bungkus(`${i+1}. ${s}`, W).forEach(tulis)); }
+  }
+  garis();
+  align(1);
+  if (settings.penutup) tengah(settings.penutup);
+  align(0);
+  raw(0x1B, 0x64, 0x04);                 // dorong kertas 4 baris
+  return { bytes: new Uint8Array(b), teks: teks.join('\n') };
+}
+
+// --- Kirim ke printer ---
+const BLE_SERVICES = [
+  '000018f0-0000-1000-8000-00805f9b34fb', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+  '49535343-fe7d-4ae5-8fa9-9fafd205e455', '0000ff00-0000-1000-8000-00805f9b34fb',
+  '0000ffe0-0000-1000-8000-00805f9b34fb', '0000fee7-0000-1000-8000-00805f9b34fb'
+];
+let bleChar = null;
+async function bleSambung(){
+  const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: BLE_SERVICES });
+  const gatt = await dev.gatt.connect();
+  for (const uuid of BLE_SERVICES) {
+    try {
+      const svc = await gatt.getPrimaryService(uuid);
+      const c = (await svc.getCharacteristics()).find(c => c.properties.writeWithoutResponse || c.properties.write);
+      if (c) { bleChar = c; dev.addEventListener('gattserverdisconnected', () => bleChar = null); return dev.name; }
+    } catch {}
+  }
+  gatt.disconnect();
+  throw new Error('Printer ini tidak mendukung Bluetooth langsung. Pakai mode RawBT.');
+}
+async function bleKirim(bytes){
+  if (!bleChar) await bleSambung();
+  for (let i = 0; i < bytes.length; i += 100) {
+    const potong = bytes.slice(i, i + 100);
+    if (bleChar.properties.writeWithoutResponse) await bleChar.writeValueWithoutResponse(potong);
+    else await bleChar.writeValue(potong);
+    await new Promise(r => setTimeout(r, 25));
+  }
+}
+function rawbtKirim(bytes){
+  let bin = ''; bytes.forEach(x => bin += String.fromCharCode(x));
+  const b64 = btoa(bin);
+  if (!/Android/i.test(navigator.userAgent)) { toast('Cetak lewat RawBT hanya bisa di HP Android yang sudah memasang aplikasi RawBT'); return; }
+  location.href = 'intent:base64,' + b64 + '#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
+}
+async function cetak(t){
+  const { bytes } = buatStruk(t);
+  if (prn.mode === 'ble') {
+    if (!navigator.bluetooth) { toast('Browser ini tidak mendukung Bluetooth langsung. Pakai Chrome Android, atau mode RawBT.'); return; }
+    try { await bleKirim(bytes); toast('Struk dikirim ke printer'); }
+    catch (e) { if (e.name !== 'NotFoundError') toast('Gagal mencetak: ' + e.message); }
+  } else {
+    rawbtKirim(bytes);
+  }
+}
+const contohTrx = () => ({
+  noNota: `${settings.prefix}/CONTOH`, nama: 'Pelanggan Contoh', hp: '081234567890', kasir: settings.kasir,
+  masuk: new Date().toISOString(), est: new Date(Date.now() + 72 * 3600e3).toISOString(),
+  items: [{ nama: (layanan[0] && layanan[0].nama) || 'Cuci Kering', satuan: (layanan[0] && layanan[0].satuan) || 'kg', harga: (layanan[0] && layanan[0].harga) || 5000, durasi: 72, qty: 3.5 }],
+  pcs: 20, parfum: parfumList()[0] || '-', status: 'Lunas', metode: 'Tunai', dibayar: 0, diskon: 0
+});
+function lihatStruk(t, judul){
+  modalTrx = t;
+  $('mTitle').textContent = judul;
+  $('mPreview').className = 'preview struk';
+  $('mPreview').textContent = buatStruk(t).teks;
+  $('mWa').style.display = 'none'; $('mPrint').style.display = '';
+  $('modal').classList.add('show');
+}
+
 /* ================== FORM TRANSAKSI ================== */
 let formItems = [];
 let estManual = false;
+let namaOtomatis = false;
 
 function itemRowHtml(it, idx){
   const opts = layanan.map(l => `<option value="${esc(l.id)}" ${l.id === it.layId ? 'selected' : ''}>${esc(l.nama)} — ${rp(l.harga)}/${esc(l.satuan)}</option>`).join('');
@@ -536,13 +763,20 @@ function itemRowHtml(it, idx){
   </div>`;
 }
 function renderItems(){
+  if (!layanan.length) {
+    formItems = [];
+    $('items').innerHTML = '<div class="empty">Belum ada layanan. Tambahkan dulu di tab <b>Layanan &amp; Parfum</b>.</div>';
+    $('btnAddItem').style.display = 'none';
+    return;
+  }
+  $('btnAddItem').style.display = '';
   // jika layanan berubah (mis. setelah sinkron), arahkan baris yang tidak valid ke layanan pertama
-  formItems.forEach(it => { if (!layanan.some(l => l.id === it.layId)) it.layId = layanan[0] && layanan[0].id; });
-  formItems = formItems.filter(it => it.layId);
-  $('items').innerHTML = formItems.map(itemRowHtml).join('') || '<p class="muted">Belum ada layanan.</p>';
+  formItems.forEach(it => { if (!layanan.some(l => l.id === it.layId)) it.layId = layanan[0].id; });
+  if (!formItems.length) formItems.push({ layId: layanan[0].id, qty: '' });
+  $('items').innerHTML = formItems.map(itemRowHtml).join('');
 }
 function addItem(){
-  if (!layanan.length) { toast('Tambahkan layanan dulu di tab Layanan & Harga'); return; }
+  if (!layanan.length) return;
   formItems.push({ layId: layanan[0].id, qty: '' });
   renderItems(); updateEst(); refreshPreview();
 }
@@ -561,6 +795,7 @@ $('items').addEventListener('input', e => {
 $('items').addEventListener('click', e => {
   if (e.target.dataset.del == null) return;
   formItems.splice(+e.target.dataset.del, 1);
+  if (!formItems.length) formItems.push({ layId: layanan[0].id, qty: '' });
   renderItems(); updateEst(); refreshPreview();
 });
 
@@ -575,6 +810,7 @@ function readForm(){
   const items = formItems
     .map(it => { const l = layanan.find(x => x.id === it.layId); return l && +it.qty > 0 ? { nama: l.nama, satuan: l.satuan, harga: +l.harga, durasi: +l.durasi, qty: +it.qty } : null; })
     .filter(Boolean);
+  const status = $('fStatus').value;
   return {
     id: uid(),
     noNota: '',
@@ -588,9 +824,9 @@ function readForm(){
     pcs: +$('fPcs').value || 0,
     rincian: $('fRincian').value.trim(),
     catatan: $('fCatatan').value.trim(),
-    diskon: +$('fDiskon').value || 0,
-    status: $('fStatus').value,
-    metode: $('fMetode').value,
+    diskon: 0,
+    status,
+    metode: status === 'Belum Bayar' ? '-' : $('fMetode').value,
     dibayar: +$('fDibayar').value || 0,
     progres: 'Diproses',
     dibuat: new Date().toISOString()
@@ -602,21 +838,27 @@ function refreshPreview(){
   $('lblTotal').textContent = rp(hitung(t).total);
 }
 function validate(t){
-  if (!t.nama) return 'Nama pelanggan wajib diisi';
   if (normHp(t.hp).length < 10) return 'No HP pelanggan tidak valid';
-  if (!t.items.length) return 'Isi minimal satu layanan dengan jumlah > 0';
-  if (!t.pcs) return 'Isi jumlah pakaian (pcs) agar nota lengkap';
+  if (!t.nama) return 'Nama pelanggan wajib diisi';
+  if (!layanan.length) return 'Tambahkan layanan dulu di tab Layanan & Parfum';
+  if (!t.items.length) return 'Isi jumlah (kg/pcs) minimal satu layanan';
   return null;
 }
 function resetForm(){
   ['fNama','fHp','fPcs','fRincian','fCatatan'].forEach(id => $(id).value = '');
-  $('fDiskon').value = 0; $('fDibayar').value = 0;
-  $('fStatus').value = 'Belum Bayar'; $('fMetode').value = '-';
-  $('wrapDibayar').style.display = 'none';
+  $('fDibayar').value = 0;
+  $('fStatus').value = 'Belum Bayar'; $('fMetode').value = 'Tunai';
+  tampilBayar();
+  $('hpInfo').textContent = ''; namaOtomatis = false;
   $('fKasir').value = localStorage.getItem('lndry_kasir') || settings.kasir;
   $('fMasuk').value = toLocalInput(new Date());
   estManual = false;
-  formItems = []; addItem();
+  formItems = []; renderItems(); updateEst();
+}
+function tampilBayar(){
+  const s = $('fStatus').value;
+  $('wrapMetode').style.display = s === 'Belum Bayar' ? 'none' : '';
+  $('wrapDibayar').style.display = s === 'DP' ? '' : 'none';
 }
 function setBusy(b){ ['btnSimpanKirim','btnSimpan'].forEach(id => $(id).disabled = b); }
 
@@ -631,33 +873,49 @@ async function simpan(kirim){
   catch (e) { toast('Gagal menyimpan: ' + e.message); setBusy(false); return; }
   setBusy(false);
   resetForm(); refreshPreview(); renderRiwayat(); fillPelanggan();
-  if (kirim) tanyaKirimWA(`Nota ${final.noNota} tersimpan`, final.hp, teksNota(final));
+  if (kirim) bukaNota(`Nota ${final.noNota} tersimpan`, final);
   else toast(`Nota ${final.noNota} tersimpan`);
 }
 
-['fNama','fHp','fKasir','fParfum','fPcs','fRincian','fCatatan','fDiskon','fMetode','fDibayar','fEst'].forEach(id => $(id).addEventListener('input', refreshPreview));
+// No HP → nama otomatis (pelanggan lama)
+$('fHp').addEventListener('input', () => {
+  const p = cariPelanggan($('fHp').value);
+  const digit = normHp($('fHp').value).length;
+  if (p) {
+    if (!$('fNama').value.trim() || namaOtomatis) { $('fNama').value = p.nama; namaOtomatis = true; }
+    $('hpInfo').innerHTML = `<span class="info-ok">✓ Pelanggan terdaftar: <b>${esc(p.nama)}</b></span>`;
+  } else {
+    if (namaOtomatis) { $('fNama').value = ''; namaOtomatis = false; }
+    $('hpInfo').innerHTML = digit >= 10 ? '<span class="info-new">Pelanggan baru, isi namanya di bawah.</span>' : '';
+  }
+  refreshPreview();
+});
+$('fNama').addEventListener('input', () => { namaOtomatis = false; });
+// Nama → No HP (bila HP masih kosong)
+$('fNama').addEventListener('change', () => {
+  const n = $('fNama').value.trim().toLowerCase();
+  const p = pelanggan.find(x => x.nama.toLowerCase() === n);
+  if (p && !$('fHp').value) { $('fHp').value = hpLokal(p.hp); $('fHp').dispatchEvent(new Event('input')); }
+});
+['fNama','fKasir','fParfum','fPcs','fRincian','fCatatan','fMetode','fDibayar','fEst'].forEach(id => $(id).addEventListener('input', refreshPreview));
 $('fEst').addEventListener('input', () => estManual = true);
 $('fMasuk').addEventListener('input', () => { updateEst(); refreshPreview(); });
-$('fStatus').addEventListener('input', () => { $('wrapDibayar').style.display = $('fStatus').value === 'DP' ? '' : 'none'; refreshPreview(); });
-$('fNama').addEventListener('change', () => {
-  const p = transaksi.find(t => t.nama.toLowerCase() === $('fNama').value.trim().toLowerCase());
-  if (p && !$('fHp').value) { $('fHp').value = p.hp; refreshPreview(); }
-});
+$('fStatus').addEventListener('input', () => { tampilBayar(); refreshPreview(); });
 $('btnAddItem').onclick = addItem;
 $('btnSimpanKirim').onclick = () => simpan(true);
 $('btnSimpan').onclick = () => simpan(false);
-$('btnReset').onclick = () => { if (confirm('Kosongkan form?')) { resetForm(); refreshPreview(); } };
+$('btnReset').onclick = async () => { if (await yakin('Kosongkan form?', 'Semua isian transaksi ini akan dihapus.', 'Ya, kosongkan')) { resetForm(); refreshPreview(); } };
 $('btnCopy').onclick = () => navigator.clipboard.writeText($('preview').textContent).then(() => toast('Teks nota disalin'));
 
 function fillPelanggan(){
-  const seen = new Map();
-  transaksi.forEach(t => { if (t.nama && !seen.has(t.nama.toLowerCase())) seen.set(t.nama.toLowerCase(), t); });
-  $('dlPelanggan').innerHTML = [...seen.values()].map(t => `<option value="${esc(t.nama)}">${esc(t.hp)}</option>`).join('');
+  const urut = [...pelanggan].sort((a, b) => a.nama.localeCompare(b.nama));
+  $('dlHp').innerHTML = urut.map(p => `<option value="${esc(hpLokal(p.hp))}">${esc(p.nama)}</option>`).join('');
+  $('dlNama').innerHTML = urut.map(p => `<option value="${esc(p.nama)}">${esc(hpLokal(p.hp))}</option>`).join('');
 }
 function fillParfum(){
   const cur = $('fParfum').value;
-  const list = String(settings.parfum || '').split(',').map(s => s.trim()).filter(Boolean);
-  $('fParfum').innerHTML = list.map(p => `<option>${esc(p)}</option>`).join('');
+  const list = parfumList();
+  $('fParfum').innerHTML = list.length ? list.map(p => `<option>${esc(p)}</option>`).join('') : '<option value="-">-</option>';
   if (list.includes(cur)) $('fParfum').value = cur;
 }
 
@@ -688,10 +946,11 @@ function renderRiwayat(){
         <div><b>${esc(t.nama)}</b> <span class="muted">· ${esc(t.noNota)} · ${esc(t.hp)}</span></div>
         <div>${badgeProg(t.progres)} ${badgeBayar(t.status)}</div>
       </div>
-      <div class="muted" style="margin-top:4px">Masuk ${fmtTgl(t.masuk)} · Est ${fmtTgl(t.est)} · ${t.pcs} pcs · ${t.items.map(i => `${esc(i.nama)} ${num(i.qty)} ${esc(i.satuan)}`).join(', ')}</div>
-      <div style="margin-top:4px"><b>${rp(h.total)}</b>${h.sisa > 0 ? ` <span class="muted">(sisa ${rp(h.sisa)})</span>` : ''}</div>
+      <div class="muted" style="margin-top:4px">Masuk ${fmtTgl(t.masuk)} · Est ${fmtTgl(t.est)}${t.pcs ? ` · ${t.pcs} pcs` : ''} · ${t.items.map(i => `${esc(i.nama)} ${num(i.qty)} ${esc(i.satuan)}`).join(', ')}</div>
+      <div style="margin-top:4px"><b>${rp(h.total)}</b>${h.sisa > 0 ? ` <span class="muted">(sisa ${rp(h.sisa)})</span>` : ''}${adaMetode(t) ? ` <span class="muted">· ${esc(t.metode)}</span>` : ''}</div>
       <div class="actions">
         <button class="btn wa sm" data-act="nota" data-id="${id}">Kirim ulang nota</button>
+        <button class="btn acc sm" data-act="cetak" data-id="${id}">Cetak struk</button>
         ${t.progres === 'Diproses' ? `<button class="btn sm" data-act="selesai" data-id="${id}">Selesai + kabari WA</button>` : ''}
         ${t.progres === 'Selesai' ? `<button class="btn sm" data-act="diambil" data-id="${id}">Tandai diambil</button>` : ''}
         ${t.status !== 'Lunas' ? `<button class="btn sec sm" data-act="lunas" data-id="${id}">Tandai lunas</button>` : ''}
@@ -715,6 +974,7 @@ $('listTrx').addEventListener('click', async e => {
     return;
   }
   if (act === 'nota') { kirimWA(t.hp, teksNota(t)); return; }
+  if (act === 'cetak') { cetak(t); return; }
 
   let u = { ...t }, setelah = null;
   if (act === 'selesai') {
@@ -723,13 +983,14 @@ $('listTrx').addEventListener('click', async e => {
   }
   if (act === 'diambil') { u.progres = 'Diambil'; u.diambilPada = new Date().toISOString(); }
   if (act === 'lunas') {
-    const m = prompt('Metode bayar (Tunai / Transfer / QRIS):', t.metode && t.metode !== '-' ? t.metode : 'Tunai');
-    if (m === null) return;
-    u.status = 'Lunas'; u.metode = m || t.metode;
-    setelah = f => tanyaKirimWA(`Nota ${f.noNota} sudah LUNAS`, f.hp, teksNota(f));
+    const m = await tanya('Tandai lunas', `${t.nama} · ${rp(hitung(t).total)}. Pilih metode pembayaran:`,
+      [{ label: 'Batal', value: null, cls: 'sec' }, { label: 'Tunai', value: 'Tunai' }, { label: 'QRIS', value: 'QRIS' }]);
+    if (!m) return;
+    u.status = 'Lunas'; u.metode = m;
+    setelah = f => bukaNota(`Nota ${f.noNota} sudah LUNAS`, f);
   }
   if (act === 'hapus') {
-    if (!confirm(`Hapus transaksi ${t.noNota}?`)) return;
+    if (!await yakin('Hapus transaksi?', `${t.noNota} atas nama ${t.nama} akan dihapus permanen.`)) return;
     try { if (isServer()) await api({ action: 'deleteTrx', id }); }
     catch (err) { toast('Gagal menghapus: ' + err.message); return; }
     transaksi = transaksi.filter(x => x.id !== id); save(KEY.trx, transaksi); renderRiwayat();
@@ -743,35 +1004,83 @@ $('listTrx').addEventListener('click', async e => {
 ['qCari','qProgres','qBayar'].forEach(id => $(id).addEventListener('input', renderRiwayat));
 
 /* ================== LAYANAN ================== */
+const tandaiLayanan = on => $('layananBelumSimpan').style.display = on ? '' : 'none';
 function renderLayanan(){
   $('tbLayanan').innerHTML = layanan.map((l, i) => `<tr>
-    <td><input data-i="${i}" data-f="nama" value="${esc(l.nama)}"></td>
-    <td><select data-i="${i}" data-f="satuan">${['kg','pcs','m²','pasang'].map(s => `<option ${s === l.satuan ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
-    <td><input type="number" min="0" data-i="${i}" data-f="harga" value="${+l.harga}"></td>
-    <td><input type="number" min="0" data-i="${i}" data-f="durasi" value="${+l.durasi}"></td>
-    <td><button class="x" data-deli="${i}">✕</button></td></tr>`).join('');
+    <td data-label="Nama layanan"><input data-i="${i}" data-f="nama" value="${esc(l.nama)}" placeholder="mis. Cuci Kering (Reguler)"></td>
+    <td data-label="Satuan"><select data-i="${i}" data-f="satuan">${['kg','pcs','m²','pasang'].map(s => `<option ${s === l.satuan ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
+    <td data-label="Harga (Rp)"><input type="number" min="0" data-i="${i}" data-f="harga" value="${+l.harga}"></td>
+    <td data-label="Durasi (jam)"><input type="number" min="0" data-i="${i}" data-f="durasi" value="${+l.durasi}"></td>
+    <td><button class="x" data-deli="${i}" title="Hapus">✕</button></td></tr>`).join('');
+  $('layananKosong').style.display = layanan.length ? 'none' : '';
 }
 $('tbLayanan').addEventListener('input', e => {
   const i = e.target.dataset.i, f = e.target.dataset.f;
   if (i == null) return;
   layanan[i][f] = (f === 'harga' || f === 'durasi') ? +e.target.value : e.target.value;
+  tandaiLayanan(true);
 });
-$('tbLayanan').addEventListener('click', e => {
-  if (e.target.dataset.deli == null) return;
-  layanan.splice(+e.target.dataset.deli, 1); renderLayanan();
+$('tbLayanan').addEventListener('click', async e => {
+  const i = e.target.dataset.deli;
+  if (i == null) return;
+  const nama = layanan[i].nama || '(tanpa nama)';
+  if (!await yakin('Hapus layanan?', `"${nama}" akan dihapus dari daftar. Transaksi lama tidak terpengaruh.`)) return;
+  layanan.splice(+i, 1); renderLayanan(); tandaiLayanan(true);
+  toast('Tekan "Simpan daftar layanan" untuk menyimpan');
 });
-$('btnAddLayanan').onclick = () => { layanan.push({ id: uid(), nama: 'Layanan baru', satuan: 'kg', harga: 0, durasi: 72 }); renderLayanan(); };
+$('btnAddLayanan').onclick = () => {
+  layanan.push({ id: uid(), nama: '', satuan: 'kg', harga: 0, durasi: 72 });
+  renderLayanan(); tandaiLayanan(true);
+  const inputs = $('tbLayanan').querySelectorAll('input[data-f="nama"]');
+  inputs[inputs.length - 1].focus();
+};
 $('btnSaveLayanan').onclick = async () => {
-  layanan = layanan.filter(l => String(l.nama).trim());
+  const kosong = layanan.filter(l => !String(l.nama).trim());
+  if (kosong.length) { toast('Ada layanan yang belum diberi nama'); return; }
   try { if (isServer()) await api({ action: 'saveLayanan', layanan }); }
   catch (e) { toast('Gagal menyimpan: ' + e.message); return; }
   save(KEY.lay, layanan);
-  renderLayanan(); renderItems(); refreshPreview();
+  renderLayanan(); renderItems(); updateEst(); refreshPreview(); tandaiLayanan(false);
   toast('Daftar layanan disimpan');
 };
 
+/* ================== PARFUM ================== */
+let parfumEdit = [];
+const tandaiParfum = on => $('parfumBelumSimpan').style.display = on ? '' : 'none';
+function renderParfumEditor(){
+  parfumEdit = parfumList();
+  gambarParfum();
+}
+function gambarParfum(){
+  $('listParfum').innerHTML = parfumEdit.length
+    ? parfumEdit.map((p, i) => `<div class="row" style="margin-bottom:6px;align-items:center">
+        <input data-pi="${i}" value="${esc(p)}" placeholder="Nama parfum">
+        <button class="x" style="flex:none" data-pdel="${i}" title="Hapus">✕</button></div>`).join('')
+    : '<div class="empty">Belum ada parfum.</div>';
+}
+$('listParfum').addEventListener('input', e => { if (e.target.dataset.pi != null) { parfumEdit[e.target.dataset.pi] = e.target.value; tandaiParfum(true); } });
+$('listParfum').addEventListener('click', async e => {
+  const i = e.target.dataset.pdel;
+  if (i == null) return;
+  if (!await yakin('Hapus parfum?', `"${parfumEdit[i] || '(kosong)'}" akan dihapus dari daftar.`)) return;
+  parfumEdit.splice(+i, 1); gambarParfum(); tandaiParfum(true);
+});
+$('btnAddParfum').onclick = () => {
+  parfumEdit.push(''); gambarParfum(); tandaiParfum(true);
+  const ins = $('listParfum').querySelectorAll('input'); ins[ins.length - 1].focus();
+};
+$('btnSaveParfum').onclick = async () => {
+  const list = parfumEdit.map(s => s.replace(/,/g, ' ').trim()).filter(Boolean);
+  const baru = { ...settings, parfum: list.join(', ') };
+  try { if (isServer()) await api({ action: 'saveSettings', settings: baru }); }
+  catch (e) { toast('Gagal menyimpan: ' + e.message); return; }
+  settings = baru; save(KEY.set, settings);
+  renderParfumEditor(); fillParfum(); refreshPreview(); tandaiParfum(false);
+  toast('Daftar parfum disimpan');
+};
+
 /* ================== PENGATURAN ================== */
-const SMAP = { sNama:'nama', sSlogan:'slogan', sAlamat:'alamat', sHp:'hp', sKasir:'kasir', sPrefix:'prefix', sParfum:'parfum', sSyarat:'syarat', sPenutup:'penutup' };
+const SMAP = { sNama:'nama', sSlogan:'slogan', sAlamat:'alamat', sHp:'hp', sKasir:'kasir', sPrefix:'prefix', sSyarat:'syarat', sPenutup:'penutup' };
 function renderSetting(){
   Object.entries(SMAP).forEach(([id, k]) => $(id).value = settings[k] ?? '');
   $('hdrNama').textContent = settings.nama;
@@ -779,7 +1088,9 @@ function renderSetting(){
   document.title = `Kasir ${settings.nama}`;
   $('akunInfo').innerHTML = conn.demo ? '<b>Mode demo</b>: data hanya tersimpan di perangkat ini.'
     : `Masuk sebagai <b>${esc(conn.nama || conn.user || '-')}</b> (${esc(conn.user || '-')})`;
-  $('serverInfo').textContent = conn.demo ? '' : 'Server: ' + (conn.url || '-');
+  // alamat server sengaja tidak ditampilkan
+  $('serverInfo').textContent = conn.demo ? '' : 'Server: Google Sheets ' + (isServer() ? '(tersambung)' : '');
+  $('pMode').value = prn.mode; $('pLebar').value = String(prn.lebar); $('pSyarat').checked = !!prn.syarat;
 }
 $('btnSaveSetting').onclick = async () => {
   const baru = { ...settings };
@@ -788,9 +1099,42 @@ $('btnSaveSetting').onclick = async () => {
   try { if (isServer()) await api({ action: 'saveSettings', settings: baru }); }
   catch (e) { toast('Gagal menyimpan: ' + e.message); return; }
   settings = baru; save(KEY.set, settings);
-  renderSetting(); fillParfum(); refreshPreview();
+  renderSetting(); refreshPreview();
   toast('Pengaturan disimpan');
 };
+// printer (per perangkat)
+['pMode','pLebar','pSyarat'].forEach(id => $(id).addEventListener('change', () => {
+  prn = { mode: $('pMode').value, lebar: +$('pLebar').value, syarat: $('pSyarat').checked };
+  save(KEY.prn, prn);
+  if (id === 'pMode') bleChar = null;
+  $('pStatus').textContent = prn.mode === 'ble'
+    ? 'Mode Bluetooth langsung: saat pertama mencetak, Chrome akan menampilkan daftar printer untuk dipilih.'
+    : 'Mode RawBT: pastikan aplikasi RawBT sudah terpasang dan printer sudah dipilih di dalamnya.';
+}));
+$('btnLihatStruk').onclick = () => lihatStruk(contohTrx(), 'Contoh struk');
+$('btnTesCetak').onclick = () => cetak(contohTrx());
+
+$('btnExport').onclick = () => {
+  const blob = new Blob([JSON.stringify({ settings, layanan, transaksi, pelanggan }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `cadangan-laundry-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+};
+$('fileImport').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (isServer()) { toast('Pulihkan hanya untuk mode demo. Data server ada di Google Sheets.'); return; }
+  try {
+    const d = JSON.parse(await f.text());
+    if (!Array.isArray(d.transaksi) || !Array.isArray(d.layanan)) throw 0;
+    if (!await yakin('Pulihkan data?', `${d.transaksi.length} transaksi akan menggantikan data saat ini.`, 'Ya, pulihkan')) return;
+    settings = { ...DEFAULT_SETTINGS, ...d.settings }; layanan = d.layanan; transaksi = d.transaksi;
+    pelanggan = Array.isArray(d.pelanggan) ? d.pelanggan : pelangganDariTransaksi();
+    cacheAll(); init(); toast('Data berhasil dipulihkan');
+  } catch { toast('File cadangan tidak valid'); }
+};
+
 /* ================== LOGIN ================== */
 function tampilLogin(){
   $('lUrl').value = conn.url || '';
@@ -804,7 +1148,8 @@ function keluarLokal(){
   conn = { url: conn.url, token: '' };
   localStorage.removeItem(KEY.conn); sessionStorage.removeItem(KEY.conn);
   if (conn.url) localStorage.setItem('lndry_lasturl', conn.url);
-  transaksi = []; localStorage.removeItem(KEY.trx);
+  transaksi = []; pelanggan = [];
+  localStorage.removeItem(KEY.trx); localStorage.removeItem(KEY.pel);
   renderRiwayat(); fillPelanggan(); setSync('lokal');
   tampilLogin();
 }
@@ -821,15 +1166,15 @@ $('loginForm').onsubmit = async e => {
   try {
     let res;
     try { res = await fetch(url, { method: 'POST', body: JSON.stringify({ action: 'login', user, pass }) }); }
-    catch { throw new Error('Tidak ada internet / URL server salah'); }
-    let d; try { d = JSON.parse(await res.text()); } catch { throw new Error('Server tidak merespon dengan benar. Cek URL & akses "Anyone".'); }
+    catch { throw new Error('Tidak ada internet / server tidak bisa dihubungi'); }
+    let d; try { d = JSON.parse(await res.text()); } catch { throw new Error('Server tidak merespon dengan benar. Pastikan akses Web App = "Siapa saja".'); }
     if (!d.ok) throw new Error(d.error || 'Login gagal');
     conn = { url, token: d.token, user: d.user, nama: d.nama };
     saveConn(ingat);
     if (!localStorage.getItem('lndry_kasir')) localStorage.setItem('lndry_kasir', d.nama);
     $('lPass').value = '';
     $('login').classList.remove('show');
-    transaksi = [];
+    transaksi = []; pelanggan = [];
     init();
     await sync({ full: true });
     toast(`Selamat datang, ${d.nama}`);
@@ -840,34 +1185,15 @@ $('loginForm').onsubmit = async e => {
   }
 };
 $('lDemo').onclick = () => {
-  conn = { url: '', token: '', demo: true, nama: 'Demo' };
+  conn = { url: conn.url, token: '', demo: true, nama: 'Demo' };
   saveConn(false); // mode demo tidak diingat
   $('login').classList.remove('show');
   init();
 };
 $('btnLogout').onclick = async () => {
-  if (!confirm('Keluar dari aplikasi di perangkat ini?')) return;
+  if (!await yakin('Keluar?', 'Anda perlu login lagi untuk memakai aplikasi di perangkat ini.', 'Ya, keluar')) return;
   if (isServer()) { try { await api({ action: 'logout' }); } catch {} }
   keluarLokal();
-};
-$('btnExport').onclick = () => {
-  const blob = new Blob([JSON.stringify({ settings, layanan, transaksi }, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `cadangan-laundry-${new Date().toISOString().slice(0,10)}.json`;
-  a.click();
-};
-$('fileImport').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = '';
-  if (!f) return;
-  if (isServer()) { toast('Pulihkan hanya untuk mode lokal. Data server ada di Google Sheets.'); return; }
-  try {
-    const d = JSON.parse(await f.text());
-    if (!Array.isArray(d.transaksi) || !Array.isArray(d.layanan)) throw 0;
-    if (!confirm(`Pulihkan ${d.transaksi.length} transaksi? Data saat ini akan diganti.`)) return;
-    settings = { ...DEFAULT_SETTINGS, ...d.settings }; layanan = d.layanan; transaksi = d.transaksi;
-    cacheAll(); init(); toast('Data berhasil dipulihkan');
-  } catch { toast('File cadangan tidak valid'); }
 };
 
 /* ================== NAVIGASI & INIT ================== */
@@ -879,7 +1205,7 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
 });
 
 function init(){
-  renderSetting(); fillParfum(); fillPelanggan(); renderLayanan();
+  renderSetting(); fillParfum(); fillPelanggan(); renderLayanan(); renderParfumEditor();
   resetForm(); refreshPreview(); renderRiwayat();
   setSync(isServer() ? 'ok' : 'lokal');
 }
@@ -889,7 +1215,16 @@ if (sudahMasuk()) sync({ silent: true, full: true }); else tampilLogin();
 
 // PWA: agar bisa di-install di Android & tetap terbuka saat sinyal jelek
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // updateViaCache 'none': selalu cek sw.js terbaru, agar update dari GitHub cepat sampai
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+  // Saat versi baru aktif, muat ulang sekali agar kasir langsung memakai versi terbaru
+  const adaSebelumnya = !!navigator.serviceWorker.controller;
+  let sudahReload = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!adaSebelumnya || sudahReload) return;
+    sudahReload = true;
+    location.reload();
+  });
 }
 </script>
 </body>
