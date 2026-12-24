@@ -714,6 +714,11 @@ const BLE_SERVICES = [
   '49535343-fe7d-4ae5-8fa9-9fafd205e455', '0000ff00-0000-1000-8000-00805f9b34fb',
   '0000ffe0-0000-1000-8000-00805f9b34fb', '0000fee7-0000-1000-8000-00805f9b34fb'
 ];
+// Awalan nama printer thermal yang umum dijual, agar daftar hanya berisi printer
+const NAMA_PRINTER = ['Printer', 'printer', 'PRINTER', 'BlueTooth Printer', 'Bluetooth Printer', 'BTP', 'MTP', 'MPT', 'RPP',
+  'PT-', 'PT2', 'P58', 'P80', 'POS', 'Pos', 'XP-', 'Xprinter', 'GP-', 'Gprinter', 'EPPOS', 'Panda', 'PRJ', 'iWare', 'IWARE',
+  'ZJ', 'Zjiang', 'MP-', 'QS', 'HM-', 'RG-', 'InnerPrinter', 'IposPrinter', 'BT-', 'Thermal', 'TP-', 'SP-', 'CS-', 'PeriPage'];
+const FILTER_PRINTER = [...BLE_SERVICES.map(u => ({ services: [u] })), ...NAMA_PRINTER.map(n => ({ namePrefix: n }))];
 let bleDevice = null, bleChar = null, bleMenyambung = false;
 const isAndroid = /Android/i.test(navigator.userAgent);
 
@@ -775,8 +780,20 @@ async function hubungkanPrinter(){
       const dev = (await navigator.bluetooth.getDevices()).find(d => d.id === prn.idPrinter);
       if (dev) { try { await bleGunakan(dev); toast(`Terhubung ke ${dev.name || 'printer'}`); return true; } catch {} }
     }
-    // 2) Cari & pasangkan printer (Chrome menampilkan daftar perangkat Bluetooth)
-    const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: BLE_SERVICES });
+    // 2) Cari & pasangkan printer. Daftar hanya berisi perangkat yang dikenali sebagai printer.
+    let dev;
+    try {
+      dev = await navigator.bluetooth.requestDevice({ filters: FILTER_PRINTER, optionalServices: BLE_SERVICES });
+    } catch (e) {
+      if (e.name !== 'NotFoundError') throw e;
+      // Printer tidak muncul / kasir menutup daftar → tawarkan pilihan lain
+      const pilih = await tanya('Printer tidak ditemukan?',
+        'Pastikan printer menyala dan dekat HP.\n\nJika printer tetap tidak muncul, kemungkinan printer Anda Bluetooth klasik: gunakan mode RawBT.\n\nAtau tampilkan semua perangkat (nama bisa tertulis "tidak dikenal"; matikan-nyalakan printer untuk melihat mana yang hilang-muncul).',
+        [{ label: 'Batal', value: null, cls: 'sec' }, { label: 'Pakai RawBT', value: 'rawbt', cls: 'sec' }, { label: 'Tampilkan semua', value: 'semua', cls: 'acc' }]);
+      if (pilih === 'rawbt') { prn.mode = 'rawbt'; simpanPrn(); renderSetting(); return aturRawbt(); }
+      if (pilih !== 'semua') return false;
+      dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: BLE_SERVICES });
+    }
     await bleGunakan(dev);
     toast(`Terhubung ke ${dev.name || 'printer'}`);
     return true;
