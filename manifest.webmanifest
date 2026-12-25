@@ -1,6 +1,6 @@
 {
-  "name": "Kasir 3Mom's Laundry",
-  "short_name": "3Mom's Laundry",
+  "name": "Kasir 3Moms' Laundry",
+  "short_name": "3Moms' Laundry",
   "description": "Input transaksi laundry dan kirim nota elektronik ke pelanggan lewat WhatsApp.",
   "lang": "id",
   "start_url": "./",

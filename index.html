@@ -7,10 +7,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<title>Kasir 3Mom's Laundry</title>
+<title>Kasir 3Moms' Laundry</title>
 <style>
   :root{
-    /* Palet 3Mom's Laundry (dari banner brand) */
+    /* Palet 3Moms' Laundry (dari banner brand) */
     --bg:#f2f5fb; --card:#fff; --ink:#151b3a; --muted:#5d6584; --line:#dbe1ee;
     --pri:#1445a0; --pri2:#0b3192; --navy:#1a2078; --acc:#ff7220; --red:#c03c3c;
     --warn:#c2560f; --bad:#c03c3c; --wa:#e7f8dd;
@@ -52,6 +52,16 @@
   .btn.wa{background:#25d366;color:#08311a}
   .btn.acc{background:var(--acc);color:#fff}
   .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .ac-wrap{position:relative}
+  .ac{display:none;position:absolute;left:0;right:0;top:100%;z-index:30;background:#fff;border:1px solid var(--line,#ddd);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.15);max-height:260px;overflow-y:auto;margin-top:2px}
+  .ac.show{display:block}
+  .ac button{display:flex;justify-content:space-between;gap:8px;width:100%;padding:10px 12px;border:0;border-bottom:1px solid #eee;background:none;font:inherit;text-align:left;cursor:pointer}
+  .ac button:last-child{border-bottom:0}
+  .ac button:hover,.ac button.on{background:#eef3ff}
+  .ac .hp{color:var(--muted);white-space:nowrap}
+  .ac mark{background:#ffe2cc;color:inherit;padding:0}
+  .btn-simpan{flex:1 1 180px}
+  #btnReset{flex:1 1 100%}
   .item-row{display:grid;grid-template-columns:1fr 90px 110px 34px;gap:6px;align-items:center;margin-bottom:6px}
   @media (max-width:480px){.item-row{grid-template-columns:1fr 70px 34px}.item-row .sub{display:none}}
   .item-row .sub{font-size:13px;text-align:right;color:var(--muted)}
@@ -117,7 +127,7 @@
   <div class="brand">
     <img src="icons/icon-192.png" alt="">
     <div style="min-width:0">
-      <h1 id="hdrNama">3Mom's Laundry</h1>
+      <h1 id="hdrNama">3Moms' Laundry</h1>
       <small id="hdrSlogan">"Bersih Itu Gaya Hidup"</small>
     </div>
   </div>
@@ -145,12 +155,10 @@
       <div class="card">
         <h2>Pelanggan</h2>
         <label>No HP / WhatsApp *</label>
-        <input id="fHp" inputmode="tel" list="dlHp" placeholder="08xxxxxxxxxx" autocomplete="off">
-        <datalist id="dlHp"></datalist>
+        <div class="ac-wrap"><input id="fHp" inputmode="tel" placeholder="Ketik nomor, mis. 3 angka terakhir" autocomplete="off"><div class="ac" id="acHp"></div></div>
         <div class="muted" id="hpInfo" style="margin-top:4px;min-height:16px"></div>
         <label>Nama pelanggan *</label>
-        <input id="fNama" list="dlNama" placeholder="Nama Pelanggan" autocomplete="off">
-        <datalist id="dlNama"></datalist>
+        <div class="ac-wrap"><input id="fNama" placeholder="Nama Pelanggan" autocomplete="off"><div class="ac" id="acNama"></div></div>
         <div class="row">
           <div><label>Kasir</label><input id="fKasir"></div>
           <div><label>Parfum</label><select id="fParfum"></select></div>
@@ -191,8 +199,9 @@
         <div id="wrapDibayar" style="display:none"><label>Jumlah DP (Rp)</label><input type="number" min="0" id="fDibayar" inputmode="numeric" value="0"></div>
         <div class="total-box"><span>Total</span><span id="lblTotal">Rp 0</span></div>
         <div class="actions">
-          <button class="btn wa" id="btnSimpanKirim">Simpan &amp; Kirim WA</button>
-          <button class="btn acc" id="btnSimpan">🖨 Simpan &amp; Print</button>
+          <button class="btn wa btn-simpan" id="btnSimpanKirim">Simpan &amp; Kirim WA</button>
+          <button class="btn acc btn-simpan" id="btnSimpan">🖨 Simpan &amp; Print</button>
+          <button class="btn btn-simpan" id="btnSimpanSemua">Simpan, Kirim WA &amp; Print</button>
           <button class="btn bad" id="btnReset">Kosongkan</button>
         </div>
       </div>
@@ -214,6 +223,9 @@
   <div class="card">
     <div class="row" style="flex-wrap:wrap">
       <div style="min-width:200px"><label>Cari (nama / no nota / HP)</label><input id="qCari" placeholder="Ketik untuk mencari..."></div>
+      <div style="flex:0 0 210px"><label>Tanggal masuk</label>
+        <div style="display:flex;gap:6px"><input type="date" id="qTgl" style="flex:1"><button class="btn sec sm" id="qTglAll" type="button">All</button></div>
+      </div>
       <div style="flex:0 0 150px"><label>Progres</label>
         <select id="qProgres"><option value="">Semua</option><option>Diproses</option><option>Selesai</option><option>Diambil</option></select>
       </div>
@@ -325,7 +337,7 @@
   <form class="login-box" id="loginForm" autocomplete="on">
     <div class="logo">
       <img src="icons/icon-192.png" alt="">
-      <h1>3Mom's Laundry</h1>
+      <h1>3Moms' Laundry</h1>
       <span class="tag">"Bersih Itu Gaya Hidup"</span>
     </div>
     <label>Username</label>
@@ -377,11 +389,11 @@ const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); re
 const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
 const DEFAULT_SETTINGS = {
-  nama: "3Mom's Laundry",
+  nama: "3Moms' Laundry",
   slogan: 'Bersih Itu Gaya Hidup',
   alamat: 'Jl. Raya Surabaya, depan Masjid Klatakan, Desa Klatakan, Kec. Kendit, Kab. Situbondo, Jawa Timur',
   hp: '0823-2397-2648',
-  kasir: 'Kasir',
+  kasir: "3Moms' Laundry",
   prefix: 'TRX',
   parfum: 'Sakura, Molto Blue, Tanpa Parfum',
   syarat: [
@@ -390,10 +402,17 @@ const DEFAULT_SETTINGS = {
     'Apabila pelanggan tidak ikut menghitung jumlah pakaian saat penyerahan, maka jumlah yang kami catat dianggap benar.',
     'Kami tidak menanggung kerugian akibat keadaan di luar kendali (force majeure) seperti banjir, kebakaran, gempa bumi, dan kerusuhan.'
   ].join('\n'),
-  penutup: "Terima kasih telah mempercayakan cucian Anda kepada 3Mom's Laundry."
+  penutup: "Terima kasih telah mempercayakan cucian Anda kepada 3Moms' Laundry."
 };
 
-let settings  = { ...DEFAULT_SETTINGS, ...load(KEY.set, {}) };
+function migrasiSettings(st){
+  const o = { ...st }; let ubah = false;
+  for (const k in o) if (typeof o[k] === 'string' && o[k].includes("3Mom's Laundry")) { o[k] = o[k].replace(/3Mom's Laundry/g, "3Moms' Laundry"); ubah = true; }
+  if (!o.kasir || o.kasir === 'Kasir') { o.kasir = DEFAULT_SETTINGS.kasir; ubah = true; }
+  return { s: o, ubah };
+}
+let settings  = migrasiSettings({ ...DEFAULT_SETTINGS, ...load(KEY.set, {}) }).s;
+if (['Admin','Kasir'].includes(localStorage.getItem('lndry_kasir'))) localStorage.removeItem('lndry_kasir');
 let layanan   = load(KEY.lay, []);        // kosong: pemilik yang mengisi sendiri
 let transaksi = load(KEY.trx, []);
 let pelanggan = load(KEY.pel, []);        // [{hp:'628..', nama}]
@@ -516,8 +535,9 @@ async function sync({ silent = false, full = false } = {}){
   syncing = true; setSync('sync');
   try {
     const d = await api({ action: 'all' });
-    settings = { ...DEFAULT_SETTINGS, ...d.settings };
-    if (!Object.keys(d.settings || {}).length) await api({ action: 'saveSettings', settings });
+    const mg = migrasiSettings({ ...DEFAULT_SETTINGS, ...d.settings });
+    settings = mg.s;
+    if (!Object.keys(d.settings || {}).length || mg.ubah) await api({ action: 'saveSettings', settings });
     layanan = d.layanan || [];
     transaksi = d.transaksi || [];
     pelanggan = Array.isArray(d.pelanggan) ? d.pelanggan : pelangganDariTransaksi();
@@ -888,7 +908,7 @@ let estManual = false;
 let namaOtomatis = false;
 
 function itemRowHtml(it, idx){
-  const opts = layanan.map(l => `<option value="${esc(l.id)}" ${l.id === it.layId ? 'selected' : ''}>${esc(l.nama)} — ${rp(l.harga)}/${esc(l.satuan)}</option>`).join('');
+  const opts = `<option value="" ${it.layId ? '' : 'selected'} disabled>— Pilih layanan —</option>` + layanan.map(l => `<option value="${esc(l.id)}" ${l.id === it.layId ? 'selected' : ''}>${esc(l.nama)} — ${rp(l.harga)}/${esc(l.satuan)}</option>`).join('');
   const l = layanan.find(x => x.id === it.layId);
   return `<div class="item-row">
     <select data-i="${idx}" data-f="layId">${opts}</select>
@@ -906,13 +926,13 @@ function renderItems(){
   }
   $('btnAddItem').style.display = '';
   // jika layanan berubah (mis. setelah sinkron), arahkan baris yang tidak valid ke layanan pertama
-  formItems.forEach(it => { if (!layanan.some(l => l.id === it.layId)) it.layId = layanan[0].id; });
-  if (!formItems.length) formItems.push({ layId: layanan[0].id, qty: '' });
+  formItems.forEach(it => { if (it.layId && !layanan.some(l => l.id === it.layId)) it.layId = ''; });
+  if (!formItems.length) formItems.push({ layId: '', qty: '' });
   $('items').innerHTML = formItems.map(itemRowHtml).join('');
 }
 function addItem(){
   if (!layanan.length) return;
-  formItems.push({ layId: layanan[0].id, qty: '' });
+  formItems.push({ layId: '', qty: '' });
   renderItems(); updateEst(); refreshPreview();
 }
 $('items').addEventListener('input', e => {
@@ -930,7 +950,7 @@ $('items').addEventListener('input', e => {
 $('items').addEventListener('click', e => {
   if (e.target.dataset.del == null) return;
   formItems.splice(+e.target.dataset.del, 1);
-  if (!formItems.length) formItems.push({ layId: layanan[0].id, qty: '' });
+  if (!formItems.length) formItems.push({ layId: '', qty: '' });
   renderItems(); updateEst(); refreshPreview();
 });
 
@@ -976,6 +996,8 @@ function validate(t){
   if (normHp(t.hp).length < 10) return 'No HP pelanggan tidak valid';
   if (!t.nama) return 'Nama pelanggan wajib diisi';
   if (!layanan.length) return 'Tambahkan layanan dulu di tab Layanan & Parfum';
+  if (!formItems.some(it => it.layId)) return 'Pilih jenis layanan';
+  if (formItems.some(it => it.layId && !(+it.qty > 0))) return 'Isi jumlah (kg/pcs) untuk setiap layanan yang dipilih';
   if (!t.items.length) return 'Isi jumlah (kg/pcs) minimal satu layanan';
   return null;
 }
@@ -995,7 +1017,7 @@ function tampilBayar(){
   $('wrapMetode').style.display = s === 'Belum Bayar' ? 'none' : '';
   $('wrapDibayar').style.display = s === 'DP' ? '' : 'none';
 }
-function setBusy(b){ ['btnSimpanKirim','btnSimpan'].forEach(id => $(id).disabled = b); }
+function setBusy(b){ ['btnSimpanKirim','btnSimpan','btnSimpanSemua'].forEach(id => $(id).disabled = b); }
 
 function ringkasan(t){
   const h = hitung(t);
@@ -1023,17 +1045,18 @@ function tanyaRingkasan(judul, t, labelYa){
   });
 }
 
-/** aksi: 'wa' = simpan lalu kirim WhatsApp, 'print' = simpan lalu print struk */
+/** aksi: 'wa' = simpan + kirim WhatsApp, 'print' = simpan + print, 'semua' = simpan + print + kirim WhatsApp */
 async function simpan(aksi){
   const t = readForm();
   const err = validate(t);
   if (err) { toast(err); return; }
-  const labelYa = aksi === 'print' ? '🖨 Simpan & Print' : 'Simpan & Kirim WA';
+  const mauPrint = aksi === 'print' || aksi === 'semua';
+  const labelYa = { wa: 'Simpan & Kirim WA', print: '🖨 Simpan & Print', semua: 'Simpan, WA & Print' }[aksi];
   if (!(await tanyaRingkasan('Konfirmasi transaksi', t, labelYa))) return;
 
   // Bluetooth langsung: sambungkan printer SEKARANG (tepat setelah tombol ditekan),
   // karena Chrome hanya mengizinkan membuka daftar Bluetooth sesaat setelah sentuhan.
-  if (aksi === 'print' && prn.mode === 'ble' && !printerSiap()) {
+  if (mauPrint && prn.mode === 'ble' && !printerSiap()) {
     if (!(await hubungkanPrinter())) {
       const lanjut = await tanya('Printer belum terhubung', 'Transaksi tetap bisa disimpan, lalu di-print nanti dari jendela nota atau Riwayat.',
         [{ label: 'Batal', value: false, cls: 'sec' }, { label: 'Simpan tanpa print', value: true }]);
@@ -1050,9 +1073,11 @@ async function simpan(aksi){
   resetForm(); refreshPreview(); renderRiwayat(); fillPelanggan();
 
   // Jendela nota selalu menyediakan dua tombol: Kirim WA dan Print
-  if (aksi === 'print') {
+  if (mauPrint) {
     const dicetak = (prn.mode === 'rawbt' || printerSiap()) ? await cetak(final) : false;
-    bukaNota(`Nota ${final.noNota} tersimpan` + (dicetak ? ' & dikirim ke printer' : ''), final, { wa: true, dicetak });
+    const judul = `Nota ${final.noNota} tersimpan` + (dicetak ? ' & dikirim ke printer' : '');
+    // Browser tidak mengizinkan membuka WhatsApp otomatis setelah proses selesai, jadi kasir menekan tombol Kirim di jendela nota
+    bukaNota(aksi === 'semua' ? judul + '. Tekan Kirim ke WhatsApp' : judul, final, { wa: true, dicetak });
   } else {
     bukaNota(`Nota ${final.noNota} tersimpan`, final, { wa: true });
   }
@@ -1085,14 +1110,76 @@ $('fStatus').addEventListener('input', () => { tampilBayar(); refreshPreview(); 
 $('btnAddItem').onclick = addItem;
 $('btnSimpanKirim').onclick = () => simpan('wa');
 $('btnSimpan').onclick = () => simpan('print');
+$('btnSimpanSemua').onclick = () => simpan('semua');
 $('btnReset').onclick = async () => { if (await yakin('Kosongkan form?', 'Semua isian transaksi ini akan dihapus.', 'Ya, kosongkan')) { resetForm(); refreshPreview(); } };
 $('btnCopy').onclick = () => navigator.clipboard.writeText($('preview').textContent).then(() => toast('Teks nota disalin'));
 
-function fillPelanggan(){
-  const urut = [...pelanggan].sort((a, b) => a.nama.localeCompare(b.nama));
-  $('dlHp').innerHTML = urut.map(p => `<option value="${esc(hpLokal(p.hp))}">${esc(p.nama)}</option>`).join('');
-  $('dlNama').innerHTML = urut.map(p => `<option value="${esc(p.nama)}">${esc(hpLokal(p.hp))}</option>`).join('');
+function fillPelanggan(){ /* saran dibuat saat mengetik, lihat cariSaran() */ }
+
+/* ---- Saran pelanggan: cocok dengan angka di bagian mana pun dari nomor HP, atau dengan nama ---- */
+function tandai(teks, q){
+  const i = q ? teks.toLowerCase().indexOf(q.toLowerCase()) : -1;
+  return i < 0 ? esc(teks) : esc(teks.slice(0, i)) + '<mark>' + esc(teks.slice(i, i + q.length)) + '</mark>' + esc(teks.slice(i + q.length));
 }
+function cariSaran(jenis, nilai){
+  if (jenis === 'hp') {
+    const q = nilai.replace(/\D/g, '');
+    if (!q) return [];
+    return pelanggan.map(p => {
+      const lok = hpLokal(p.hp).replace(/\D/g, '');
+      const cocok = lok.includes(q) || p.hp.includes(q);
+      // nomor yang BERAKHIR dengan angka ketikan ditaruh paling atas
+      return cocok ? { p, skor: lok.endsWith(q) ? 0 : lok.startsWith(q) ? 1 : 2, q } : null;
+    }).filter(Boolean);
+  }
+  const q = nilai.trim().toLowerCase();
+  if (!q) return [];
+  return pelanggan.map(p => {
+    const n = p.nama.toLowerCase();
+    return n.includes(q) ? { p, skor: n.startsWith(q) ? 0 : 1, q: nilai.trim() } : null;
+  }).filter(Boolean);
+}
+function tampilSaran(jenis){
+  const inp = $(jenis === 'hp' ? 'fHp' : 'fNama'), box = $(jenis === 'hp' ? 'acHp' : 'acNama');
+  const hasil = cariSaran(jenis, inp.value)
+    .sort((a, b) => a.skor - b.skor || a.p.nama.localeCompare(b.p.nama)).slice(0, 8);
+  // sembunyikan bila nomor yang diketik sudah persis sama dengan satu-satunya saran
+  if (!hasil.length || (hasil.length === 1 && jenis === 'hp' && normHp(inp.value) === hasil[0].p.hp)) { box.classList.remove('show'); return; }
+  box.innerHTML = hasil.map(({ p, q }) => {
+    const hp = hpLokal(p.hp);
+    return `<button type="button" data-hp="${esc(p.hp)}"><span>${jenis === 'nama' ? tandai(p.nama, q) : esc(p.nama)}</span><span class="hp">${jenis === 'hp' ? tandai(hp, q) : esc(hp)}</span></button>`;
+  }).join('');
+  box.classList.add('show');
+}
+function pilihPelanggan(hp){
+  const p = pelanggan.find(x => x.hp === hp);
+  if (!p) return;
+  $('fHp').value = hpLokal(p.hp);
+  $('fNama').value = p.nama; namaOtomatis = true;
+  $('acHp').classList.remove('show'); $('acNama').classList.remove('show');
+  $('fHp').dispatchEvent(new Event('input'));
+  $('acHp').classList.remove('show');
+}
+['acHp','acNama'].forEach(id => {
+  // pointerdown agar terpilih sebelum input kehilangan fokus
+  $(id).addEventListener('pointerdown', e => { const b = e.target.closest('button[data-hp]'); if (b) { e.preventDefault(); pilihPelanggan(b.dataset.hp); } });
+});
+[['fHp','hp','acHp'],['fNama','nama','acNama']].forEach(([inp, jenis, box]) => {
+  $(inp).addEventListener('input', () => tampilSaran(jenis));
+  $(inp).addEventListener('focus', () => tampilSaran(jenis));
+  $(inp).addEventListener('blur', () => setTimeout(() => $(box).classList.remove('show'), 150));
+  $(inp).addEventListener('keydown', e => {
+    const bs = [...$(box).querySelectorAll('button')];
+    if (!$(box).classList.contains('show') || !bs.length) return;
+    let i = bs.findIndex(b => b.classList.contains('on'));
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); bs.forEach(b => b.classList.remove('on'));
+      i = e.key === 'ArrowDown' ? (i + 1) % bs.length : (i <= 0 ? bs.length - 1 : i - 1);
+      bs[i].classList.add('on'); bs[i].scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter' && i >= 0) { e.preventDefault(); pilihPelanggan(bs[i].dataset.hp); }
+    else if (e.key === 'Escape') $(box).classList.remove('show');
+  });
+});
 function fillParfum(){
   const cur = $('fParfum').value;
   const list = parfumList();
@@ -1105,10 +1192,14 @@ const badgeBayar = s => `<span class="badge ${s === 'Lunas' ? 'b-lunas' : s === 
 const badgeProg  = s => `<span class="badge ${s === 'Selesai' ? 'b-selesai' : s === 'Diambil' ? 'b-diambil' : 'b-proses'}">${esc(s)}</span>`;
 
 function renderRiwayat(){
-  const q = $('qCari').value.trim().toLowerCase(), pg = $('qProgres').value, by = $('qBayar').value;
+  const q = $('qCari').value.trim().toLowerCase(), pg = $('qProgres').value, by = $('qBayar').value, tg = $('qTgl').value;
+  const tglLokal = iso => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const waktu = t => new Date(t.masuk || t.dibuat || 0).getTime() || 0;
+  $('qTglAll').className = 'btn sm ' + (tg ? 'sec' : '');
   const list = transaksi.filter(t =>
     (!q || [t.nama, t.noNota, t.hp].some(x => String(x).toLowerCase().includes(q))) &&
-    (!pg || t.progres === pg) && (!by || t.status === by));
+    (!pg || t.progres === pg) && (!by || t.status === by) && (!tg || tglLokal(t.masuk) === tg))
+    .sort((a, b) => waktu(b) - waktu(a) || String(b.noNota).localeCompare(String(a.noNota)));
 
   const today = new Date().toDateString();
   const hariIni = transaksi.filter(t => new Date(t.masuk).toDateString() === today);
@@ -1140,7 +1231,7 @@ function renderRiwayat(){
       </div>
       <div class="preview" data-pv="${id}" style="display:none;margin-top:8px"></div>
     </div>`;
-  }).join('') : '<div class="card muted">Belum ada transaksi.</div>';
+  }).join('') : `<div class="card muted">${tg ? 'Tidak ada transaksi pada tanggal ini.' : 'Belum ada transaksi.'}</div>`;
 }
 $('listTrx').addEventListener('click', async e => {
   const btn = e.target.closest('[data-act]');
@@ -1183,6 +1274,8 @@ $('listTrx').addEventListener('click', async e => {
   catch (err) { toast('Gagal menyimpan: ' + err.message); btn.disabled = false; }
 });
 ['qCari','qProgres','qBayar'].forEach(id => $(id).addEventListener('input', renderRiwayat));
+$('qTgl').addEventListener('change', renderRiwayat);
+$('qTglAll').onclick = () => { $('qTgl').value = ''; renderRiwayat(); };
 
 /* ================== LAYANAN ================== */
 const tandaiLayanan = on => $('layananBelumSimpan').style.display = on ? '' : 'none';
@@ -1355,7 +1448,6 @@ $('loginForm').onsubmit = async e => {
     if (!d.ok) throw new Error(d.error || 'Login gagal');
     conn = { url, token: d.token, user: d.user, nama: d.nama };
     saveConn(ingat);
-    if (!localStorage.getItem('lndry_kasir')) localStorage.setItem('lndry_kasir', d.nama);
     $('lPass').value = '';
     $('login').classList.remove('show');
     transaksi = []; pelanggan = [];
