@@ -133,7 +133,7 @@
       <small id="hdrSlogan">"Bersih Itu Gaya Hidup"</small>
     </div>
   </div>
-  <button class="sync" id="syncBadge" title="Ketuk untuk sinkron ulang">Mode demo</button>
+  <button class="sync" id="syncBadge" title="Ketuk untuk sinkron ulang">Belum login</button>
 </header>
 <nav>
   <button data-tab="baru" class="active">Transaksi Baru</button>
@@ -309,9 +309,6 @@
           <option value="rawbt">Lewat aplikasi RawBT (jika printer tidak muncul)</option>
         </select>
       </div>
-      <div><label>Ukuran kertas</label>
-        <select id="pLebar"><option value="32">58 mm</option><option value="48">80 mm</option></select>
-      </div>
     </div>
     <label class="chk"><input type="checkbox" id="pSyarat"> Cetak syarat &amp; ketentuan di struk</label>
     <div class="actions">
@@ -324,12 +321,10 @@
   </div>
 
   <div class="card">
-    <h2>Cadangan Data</h2>
-    <p class="muted">Saat tersambung ke Google Sheets, semua data sudah tersimpan di Sheet. Pada mode demo, unduh cadangan secara rutin.</p>
-    <div class="actions">
-      <button class="btn sec" id="btnExport">Unduh cadangan (JSON)</button>
-      <label class="btn sec" style="margin:0">Pulihkan dari file (mode demo)<input type="file" id="fileImport" accept=".json" style="display:none"></label>
-    </div>
+    <h2>🗑 Sampah</h2>
+    <p class="muted">Transaksi yang dihapus masuk ke sini dan bisa dipulihkan. Setelah 30 hari akan hilang permanen.</p>
+    <div id="listSampah"></div>
+    <div class="actions"><button class="btn sec sm" id="btnSampahMuat">⟳ Muat ulang</button></div>
   </div>
 </section>
 </main>
@@ -354,9 +349,6 @@
     </details>
     <div class="login-err" id="lErr"></div>
     <button class="btn" id="lBtn" style="width:100%;margin-top:4px">Masuk</button>
-    <div style="text-align:center;margin-top:8px">
-      <button type="button" class="linkbtn" id="lDemo">Coba mode demo (tanpa server, data hanya di perangkat ini)</button>
-    </div>
   </form>
 </div>
 
@@ -418,7 +410,7 @@ if (['Admin','Kasir'].includes(localStorage.getItem('lndry_kasir'))) localStorag
 let layanan   = load(KEY.lay, []);        // kosong: pemilik yang mengisi sendiri
 let transaksi = load(KEY.trx, []);
 let pelanggan = load(KEY.pel, []);        // [{hp:'628..', nama}]
-let prn       = { mode: 'ble', lebar: 32, syarat: false, rawbtSiap: false, ...load(KEY.prn, {}) };
+let prn       = { mode: 'ble', syarat: false, rawbtSiap: false, ...load(KEY.prn, {}), lebar: 32 };  // kertas selalu 58 mm
 // v3: bawaan Bluetooth langsung (tanpa RawBT), kecuali RawBT sudah berhasil dipakai di HP ini
 if (prn.v !== 3) { prn = { ...prn, mode: prn.rawbtSiap ? 'rawbt' : 'ble', v: 3 }; delete prn.wajib; save(KEY.prn, prn); }
 
@@ -495,6 +487,7 @@ function loadConn(){
   if (!c) { try { c = JSON.parse(sessionStorage.getItem(KEY.conn)); } catch {} }
   c = c || { url: '', token: '' };
   if (API_URL_BAWAAN) c.url = API_URL_BAWAAN;
+  if (c.demo) c = { url: c.url, token: '' };   // mode demo sudah dihapus: wajib login
   return c;
 }
 function saveConn(ingat){
@@ -502,8 +495,8 @@ function saveConn(ingat){
   (ingat ? localStorage : sessionStorage).setItem(KEY.conn, JSON.stringify(conn));
 }
 let conn = loadConn();
-const isServer = () => !!(conn.url && conn.token && !conn.demo);
-const sudahMasuk = () => !!(conn.token || conn.demo);
+const isServer = () => !!(conn.url && conn.token);
+const sudahMasuk = () => !!conn.token;
 const cacheAll = () => { save(KEY.set, settings); save(KEY.lay, layanan); save(KEY.trx, transaksi); save(KEY.pel, pelanggan); };
 
 async function api(body){
@@ -521,7 +514,7 @@ async function api(body){
 }
 function setSync(state, msg){
   const b = $('syncBadge');
-  b.textContent = { lokal:'Mode demo', sync:'⟳ Sinkron...', ok:'● Tersambung', err:'⚠ Gagal sinkron' }[state];
+  b.textContent = { lokal:'Belum login', sync:'⟳ Sinkron...', ok:'● Tersambung', err:'⚠ Gagal sinkron' }[state];
   b.style.background = state === 'err' ? '#b3261e' : 'rgba(255,255,255,.15)';
   b.title = msg || 'Ketuk untuk sinkron ulang';
 }
@@ -542,12 +535,14 @@ async function sync({ silent = false, full = false } = {}){
     if (!Object.keys(d.settings || {}).length || mg.ubah) await api({ action: 'saveSettings', settings });
     layanan = d.layanan || [];
     transaksi = d.transaksi || [];
+    serverSampah = Array.isArray(d.sampah); sampah = d.sampah || [];
+    save('lndry_sampah', sampah); save('lndry_sampah_ok', serverSampah);
     pelanggan = Array.isArray(d.pelanggan) ? d.pelanggan : pelangganDariTransaksi();
     cacheAll();
     const aktif = document.querySelector('nav button.active').dataset.tab;
     if (full || aktif !== 'pengaturan') renderSetting();
     if (full || aktif !== 'layanan') { renderLayanan(); renderParfumEditor(); }
-    fillParfum(); fillPelanggan(); renderRiwayat(); renderItems(); refreshPreview();
+    fillParfum(); fillPelanggan(); renderRiwayat(); renderItems(); refreshPreview(); renderSampah();
     setSync('ok');
     return true;
   } catch (e) {
@@ -1268,10 +1263,17 @@ $('listTrx').addEventListener('click', async e => {
     setelah = f => bukaNota(`Nota ${f.noNota} sudah LUNAS`, f);
   }
   if (act === 'hapus') {
-    if (!await yakin('Hapus transaksi?', `${t.noNota} atas nama ${t.nama} akan dihapus permanen.`)) return;
-    try { if (isServer()) await api({ action: 'deleteTrx', id }); }
+    const pesan = serverSampah
+      ? `${t.noNota} atas nama ${t.nama} dipindah ke Sampah. Bisa dipulihkan dari Pengaturan → Sampah selama 30 hari.`
+      : `${t.noNota} atas nama ${t.nama} akan dihapus PERMANEN (fitur Sampah belum aktif di server).`;
+    if (!await yakin('Hapus transaksi?', pesan)) return;
+    let d;
+    try { d = await api({ action: 'deleteTrx', id }); }
     catch (err) { toast('Gagal menghapus: ' + err.message); return; }
-    transaksi = transaksi.filter(x => x.id !== id); save(KEY.trx, transaksi); renderRiwayat();
+    transaksi = transaksi.filter(x => x.id !== id); save(KEY.trx, transaksi);
+    if (d && d.sampah) { serverSampah = true; sampah = [d.sampah, ...sampah.filter(x => x.id !== id)]; save('lndry_sampah', sampah); save('lndry_sampah_ok', true); }
+    renderRiwayat(); renderSampah();
+    toast(d && d.sampah ? 'Dipindah ke Sampah' : 'Transaksi dihapus');
     return;
   }
 
@@ -1373,11 +1375,10 @@ function renderSetting(){
   $('hdrNama').textContent = settings.nama;
   $('hdrSlogan').textContent = settings.slogan ? `"${settings.slogan}"` : 'Nota elektronik via WhatsApp';
   document.title = `Kasir ${settings.nama}`;
-  $('akunInfo').innerHTML = conn.demo ? '<b>Mode demo</b>: data hanya tersimpan di perangkat ini.'
-    : `Masuk sebagai <b>${esc(conn.nama || conn.user || '-')}</b> (${esc(conn.user || '-')})`;
+  $('akunInfo').innerHTML = `Masuk sebagai <b>${esc(conn.nama || conn.user || '-')}</b> (${esc(conn.user || '-')})`;
   // alamat server sengaja tidak ditampilkan
-  $('serverInfo').textContent = conn.demo ? '' : 'Server: Google Sheets ' + (isServer() ? '(tersambung)' : '');
-  $('pMode').value = prn.mode; $('pLebar').value = String(prn.lebar); $('pSyarat').checked = !!prn.syarat;
+  $('serverInfo').textContent = 'Server: Google Sheets ' + (isServer() ? '(tersambung)' : '');
+  $('pMode').value = prn.mode; $('pSyarat').checked = !!prn.syarat;
 }
 $('btnSaveSetting').onclick = async () => {
   const baru = { ...settings };
@@ -1390,9 +1391,9 @@ $('btnSaveSetting').onclick = async () => {
   toast('Pengaturan disimpan');
 };
 // printer (per perangkat)
-['pMode','pLebar','pSyarat'].forEach(id => $(id).addEventListener('change', () => {
+['pMode','pSyarat'].forEach(id => $(id).addEventListener('change', () => {
   if (id === 'pMode') putuskanPrinter();
-  prn = { ...prn, mode: $('pMode').value, lebar: +$('pLebar').value, syarat: $('pSyarat').checked };
+  prn = { ...prn, mode: $('pMode').value, lebar: 32, syarat: $('pSyarat').checked };
   simpanPrn();
 }));
 $('pbBtn').onclick = () => {
@@ -1404,26 +1405,39 @@ $('btnPrnPutus').onclick = () => putuskanPrinter();
 $('btnLihatStruk').onclick = () => lihatStruk(contohTrx(), 'Contoh struk');
 $('btnTesCetak').onclick = () => cetak(contohTrx());
 
-$('btnExport').onclick = () => {
-  const blob = new Blob([JSON.stringify({ settings, layanan, transaksi, pelanggan }, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `cadangan-laundry-${new Date().toISOString().slice(0,10)}.json`;
-  a.click();
-};
-$('fileImport').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = '';
-  if (!f) return;
-  if (isServer()) { toast('Pulihkan hanya untuk mode demo. Data server ada di Google Sheets.'); return; }
+/* ================== SAMPAH ================== */
+const HARI_SAMPAH = 30;
+let sampah = load('lndry_sampah', []);
+let serverSampah = load('lndry_sampah_ok', false);   // false = Code.gs di Apps Script belum versi terbaru
+function sisaHari(t){ return Math.max(0, Math.ceil(HARI_SAMPAH - (Date.now() - new Date(t.dihapusPada).getTime()) / 864e5)); }
+function renderSampah(){
+  if (!serverSampah) {
+    $('listSampah').innerHTML = '<div class="empty">Fitur Sampah belum aktif: perbarui <b>Code.gs</b> di Apps Script (lihat panduan). Sebelum diperbarui, transaksi yang dihapus langsung hilang permanen.</div>';
+    return;
+  }
+  const list = sampah.filter(t => sisaHari(t) > 0).sort((a, b) => new Date(b.dihapusPada) - new Date(a.dihapusPada));
+  $('listSampah').innerHTML = list.length ? list.map(t => `<div class="trx">
+      <div class="trx-head"><div><b>${esc(t.nama)}</b> <span class="muted">· ${esc(t.noNota)} · ${esc(t.hp)}</span></div><div><b>${rp(hitung(t).total)}</b></div></div>
+      <div class="muted" style="margin-top:4px">Dihapus ${fmtTgl(t.dihapusPada)}${t.dihapusOleh ? ' oleh ' + esc(t.dihapusOleh) : ''} · hilang permanen dalam <b>${sisaHari(t)} hari</b></div>
+      <div class="actions"><button class="btn sm" data-pulih="${esc(t.id)}">↩ Pulihkan</button></div>
+    </div>`).join('') : '<div class="empty">Sampah kosong.</div>';
+}
+$('listSampah').addEventListener('click', async e => {
+  const b = e.target.closest('[data-pulih]');
+  if (!b) return;
+  const t = sampah.find(x => x.id === b.dataset.pulih);
+  if (!t || !await yakin('Pulihkan transaksi?', `${t.noNota} atas nama ${t.nama} akan dikembalikan ke Riwayat.`, 'Ya, pulihkan')) return;
+  b.disabled = true;
   try {
-    const d = JSON.parse(await f.text());
-    if (!Array.isArray(d.transaksi) || !Array.isArray(d.layanan)) throw 0;
-    if (!await yakin('Pulihkan data?', `${d.transaksi.length} transaksi akan menggantikan data saat ini.`, 'Ya, pulihkan')) return;
-    settings = { ...DEFAULT_SETTINGS, ...d.settings }; layanan = d.layanan; transaksi = d.transaksi;
-    pelanggan = Array.isArray(d.pelanggan) ? d.pelanggan : pelangganDariTransaksi();
-    cacheAll(); init(); toast('Data berhasil dipulihkan');
-  } catch { toast('File cadangan tidak valid'); }
-};
+    const d = await api({ action: 'restoreTrx', id: t.id });
+    transaksi = [d.trx, ...transaksi.filter(x => x.id !== t.id)];
+    sampah = sampah.filter(x => x.id !== t.id);
+    save(KEY.trx, transaksi); save('lndry_sampah', sampah);
+    renderSampah(); renderRiwayat();
+    toast(`${t.noNota} dipulihkan ke Riwayat`);
+  } catch (err) { b.disabled = false; toast('Gagal memulihkan: ' + err.message); }
+});
+$('btnSampahMuat').onclick = () => sync({ full: false });
 
 /* ================== LOGIN ================== */
 function tampilLogin(){
@@ -1440,6 +1454,7 @@ function keluarLokal(){
   if (conn.url) localStorage.setItem('lndry_lasturl', conn.url);
   transaksi = []; pelanggan = [];
   localStorage.removeItem(KEY.trx); localStorage.removeItem(KEY.pel);
+  sampah = []; localStorage.removeItem('lndry_sampah');
   renderRiwayat(); fillPelanggan(); setSync('lokal');
   tampilLogin();
 }
@@ -1473,12 +1488,6 @@ $('loginForm').onsubmit = async e => {
     $('lBtn').disabled = false; $('lBtn').textContent = 'Masuk';
   }
 };
-$('lDemo').onclick = () => {
-  conn = { url: conn.url, token: '', demo: true, nama: 'Demo' };
-  saveConn(false); // mode demo tidak diingat
-  $('login').classList.remove('show');
-  init();
-};
 $('btnLogout').onclick = async () => {
   if (!await yakin('Keluar?', 'Anda perlu login lagi untuk memakai aplikasi di perangkat ini.', 'Ya, keluar')) return;
   if (isServer()) { try { await api({ action: 'logout' }); } catch {} }
@@ -1496,7 +1505,7 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
 function init(){
   renderPrinterStatus();
   renderSetting(); fillParfum(); fillPelanggan(); renderLayanan(); renderParfumEditor();
-  resetForm(); refreshPreview(); renderRiwayat();
+  resetForm(); refreshPreview(); renderRiwayat(); renderSampah();
   setSync(isServer() ? 'ok' : 'lokal');
 }
 if (!conn.url) conn.url = localStorage.getItem('lndry_lasturl') || '';
