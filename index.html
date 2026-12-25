@@ -291,8 +291,8 @@
     <div class="row wrap-sm">
       <div><label>Jenis koneksi</label>
         <select id="pMode">
-          <option value="rawbt">Bluetooth HP (umum, semua printer) — lewat aplikasi RawBT</option>
-          <option value="ble">Bluetooth langsung dari aplikasi (khusus printer BLE)</option>
+          <option value="ble">Bluetooth langsung (tanpa aplikasi tambahan)</option>
+          <option value="rawbt">Lewat aplikasi RawBT (jika printer tidak muncul)</option>
         </select>
       </div>
       <div><label>Ukuran kertas</label>
@@ -397,8 +397,9 @@ let settings  = { ...DEFAULT_SETTINGS, ...load(KEY.set, {}) };
 let layanan   = load(KEY.lay, []);        // kosong: pemilik yang mengisi sendiri
 let transaksi = load(KEY.trx, []);
 let pelanggan = load(KEY.pel, []);        // [{hp:'628..', nama}]
-let prn       = { mode: 'rawbt', lebar: 32, syarat: false, rawbtSiap: false, ...load(KEY.prn, {}) };
-if (prn.v !== 2) { prn = { ...prn, mode: 'rawbt', v: 2 }; delete prn.wajib; save(KEY.prn, prn); } // pindah ke mode umum
+let prn       = { mode: 'ble', lebar: 32, syarat: false, rawbtSiap: false, ...load(KEY.prn, {}) };
+// v3: bawaan Bluetooth langsung (tanpa RawBT), kecuali RawBT sudah berhasil dipakai di HP ini
+if (prn.v !== 3) { prn = { ...prn, mode: prn.rawbtSiap ? 'rawbt' : 'ble', v: 3 }; delete prn.wajib; save(KEY.prn, prn); }
 
 /* ================== UTIL ================== */
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
@@ -712,7 +713,9 @@ function buatStruk(t, opsi = prn){
 const BLE_SERVICES = [
   '000018f0-0000-1000-8000-00805f9b34fb', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
   '49535343-fe7d-4ae5-8fa9-9fafd205e455', '0000ff00-0000-1000-8000-00805f9b34fb',
-  '0000ffe0-0000-1000-8000-00805f9b34fb', '0000fee7-0000-1000-8000-00805f9b34fb'
+  '0000ffe0-0000-1000-8000-00805f9b34fb', '0000fee7-0000-1000-8000-00805f9b34fb',
+  '0000fff0-0000-1000-8000-00805f9b34fb', '6e400001-b5a3-f393-e0a9-e50e24dcca9e',
+  '0000ae30-0000-1000-8000-00805f9b34fb', '0000af30-0000-1000-8000-00805f9b34fb'
 ];
 // Awalan nama printer thermal yang umum dijual, agar daftar hanya berisi printer
 const NAMA_PRINTER = ['Printer', 'printer', 'PRINTER', 'BlueTooth Printer', 'Bluetooth Printer', 'BTP', 'MTP', 'MPT', 'RPP',
@@ -792,7 +795,7 @@ async function hubungkanPrinter(){
       if (e.name !== 'NotFoundError') throw e;
       // Printer tidak muncul / kasir menutup daftar → tawarkan pilihan lain
       const pilih = await tanya('Printer tidak ditemukan?',
-        'Pastikan printer menyala dan dekat HP.\n\nJika printer tetap tidak muncul, kemungkinan printer Anda Bluetooth klasik: gunakan mode RawBT.\n\nAtau tampilkan semua perangkat (nama bisa tertulis "tidak dikenal"; matikan-nyalakan printer untuk melihat mana yang hilang-muncul).',
+        'Coba periksa:\n• Printer menyala dan dekat HP\n• Aplikasi lain (mis. edobi) sudah ditutup, karena printer hanya bisa tersambung ke satu aplikasi\n• Lokasi HP menyala, dan Chrome diizinkan memakai "Perangkat sekitar"\n\nLalu tekan "Tampilkan semua" dan cari nama printer (mis. RPP02N). Jika tetap tidak ada, printer hanya mendukung Bluetooth klasik: gunakan RawBT.',
         [{ label: 'Batal', value: null, cls: 'sec' }, { label: 'Pakai RawBT', value: 'rawbt', cls: 'sec' }, { label: 'Tampilkan semua', value: 'semua', cls: 'acc' }]);
       if (pilih === 'rawbt') { prn.mode = 'rawbt'; simpanPrn(); renderSetting(); return aturRawbt(); }
       if (pilih !== 'semua') return false;
@@ -1028,6 +1031,16 @@ async function simpan(aksi){
   const labelYa = aksi === 'print' ? '🖨 Simpan & Print' : 'Simpan & Kirim WA';
   if (!(await tanyaRingkasan('Konfirmasi transaksi', t, labelYa))) return;
 
+  // Bluetooth langsung: sambungkan printer SEKARANG (tepat setelah tombol ditekan),
+  // karena Chrome hanya mengizinkan membuka daftar Bluetooth sesaat setelah sentuhan.
+  if (aksi === 'print' && prn.mode === 'ble' && !printerSiap()) {
+    if (!(await hubungkanPrinter())) {
+      const lanjut = await tanya('Printer belum terhubung', 'Transaksi tetap bisa disimpan, lalu di-print nanti dari jendela nota atau Riwayat.',
+        [{ label: 'Batal', value: false, cls: 'sec' }, { label: 'Simpan tanpa print', value: true }]);
+      if (!lanjut) return;
+    }
+  }
+
   localStorage.setItem('lndry_kasir', t.kasir);
   setBusy(true);
   let final;
@@ -1038,7 +1051,7 @@ async function simpan(aksi){
 
   // Jendela nota selalu menyediakan dua tombol: Kirim WA dan Print
   if (aksi === 'print') {
-    const dicetak = await cetak(final);
+    const dicetak = (prn.mode === 'rawbt' || printerSiap()) ? await cetak(final) : false;
     bukaNota(`Nota ${final.noNota} tersimpan` + (dicetak ? ' & dikirim ke printer' : ''), final, { wa: true, dicetak });
   } else {
     bukaNota(`Nota ${final.noNota} tersimpan`, final, { wa: true });
