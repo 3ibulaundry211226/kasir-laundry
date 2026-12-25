@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b3192">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -155,7 +157,7 @@
       <div class="card">
         <h2>Pelanggan</h2>
         <label>No HP / WhatsApp *</label>
-        <div class="ac-wrap"><input id="fHp" inputmode="tel" placeholder="Ketik nomor, mis. 3 angka terakhir" autocomplete="off"><div class="ac" id="acHp"></div></div>
+        <div class="ac-wrap"><input id="fHp" inputmode="tel" placeholder="08xxxxxxxxxx" autocomplete="off"><div class="ac" id="acHp"></div></div>
         <div class="muted" id="hpInfo" style="margin-top:4px;min-height:16px"></div>
         <label>Nama pelanggan *</label>
         <div class="ac-wrap"><input id="fNama" placeholder="Nama Pelanggan" autocomplete="off"><div class="ac" id="acNama"></div></div>
@@ -223,8 +225,8 @@
   <div class="card">
     <div class="row" style="flex-wrap:wrap">
       <div style="min-width:200px"><label>Cari (nama / no nota / HP)</label><input id="qCari" placeholder="Ketik untuk mencari..."></div>
-      <div style="flex:0 0 210px"><label>Tanggal masuk</label>
-        <div style="display:flex;gap:6px"><input type="date" id="qTgl" style="flex:1"><button class="btn sec sm" id="qTglAll" type="button">All</button></div>
+      <div style="flex:1 1 260px"><label>Tanggal masuk</label>
+        <div style="display:flex;gap:6px"><input type="date" id="qTgl" style="flex:1;min-width:0"><button class="btn sec sm" id="qTglAll" type="button" style="white-space:nowrap">Semua tanggal</button></div>
       </div>
       <div style="flex:0 0 150px"><label>Progres</label>
         <select id="qProgres"><option value="">Semua</option><option>Diproses</option><option>Selesai</option><option>Diambil</option></select>
@@ -997,12 +999,14 @@ function validate(t){
   if (!t.nama) return 'Nama pelanggan wajib diisi';
   if (!layanan.length) return 'Tambahkan layanan dulu di tab Layanan & Parfum';
   if (!formItems.some(it => it.layId)) return 'Pilih jenis layanan';
+  if (!t.parfum) return 'Pilih parfum';
   if (formItems.some(it => it.layId && !(+it.qty > 0))) return 'Isi jumlah (kg/pcs) untuk setiap layanan yang dipilih';
   if (!t.items.length) return 'Isi jumlah (kg/pcs) minimal satu layanan';
   return null;
 }
 function resetForm(){
   ['fNama','fHp','fPcs','fRincian','fCatatan'].forEach(id => $(id).value = '');
+  fillParfum(); if (parfumList().length) $('fParfum').value = '';
   $('fDibayar').value = 0;
   $('fStatus').value = 'Belum Bayar'; $('fMetode').value = 'Tunai';
   tampilBayar();
@@ -1183,7 +1187,9 @@ function pilihPelanggan(hp){
 function fillParfum(){
   const cur = $('fParfum').value;
   const list = parfumList();
-  $('fParfum').innerHTML = list.length ? list.map(p => `<option>${esc(p)}</option>`).join('') : '<option value="-">-</option>';
+  $('fParfum').innerHTML = list.length
+    ? '<option value="" disabled selected>— Pilih parfum —</option>' + list.map(p => `<option>${esc(p)}</option>`).join('')
+    : '<option value="-">-</option>';
   if (list.includes(cur)) $('fParfum').value = cur;
 }
 
@@ -1218,7 +1224,7 @@ function renderRiwayat(){
         <div><b>${esc(t.nama)}</b> <span class="muted">· ${esc(t.noNota)} · ${esc(t.hp)}</span></div>
         <div>${badgeProg(t.progres)} ${badgeBayar(t.status)}</div>
       </div>
-      <div class="muted" style="margin-top:4px">Masuk ${fmtTgl(t.masuk)} · Est ${fmtTgl(t.est)}${t.pcs ? ` · ${t.pcs} pcs` : ''} · ${t.items.map(i => `${esc(i.nama)} ${num(i.qty)} ${esc(i.satuan)}`).join(', ')}</div>
+      <div class="muted" style="margin-top:4px">Masuk ${fmtTgl(t.masuk)} · Est ${fmtTgl(t.est)}${t.pcs ? ` · ${esc(t.pcs)} pcs` : ''} · ${t.items.map(i => `${esc(i.nama)} ${num(i.qty)} ${esc(i.satuan)}`).join(', ')}</div>
       <div style="margin-top:4px"><b>${rp(h.total)}</b>${h.sisa > 0 ? ` <span class="muted">(sisa ${rp(h.sisa)})</span>` : ''}${adaMetode(t) ? ` <span class="muted">· ${esc(t.metode)}</span>` : ''}</div>
       <div class="actions">
         <button class="btn wa sm" data-act="nota" data-id="${id}">Kirim ulang nota</button>
@@ -1282,16 +1288,16 @@ const tandaiLayanan = on => $('layananBelumSimpan').style.display = on ? '' : 'n
 function renderLayanan(){
   $('tbLayanan').innerHTML = layanan.map((l, i) => `<tr>
     <td data-label="Nama layanan"><input data-i="${i}" data-f="nama" value="${esc(l.nama)}" placeholder="mis. Cuci Kering (Reguler)"></td>
-    <td data-label="Satuan"><select data-i="${i}" data-f="satuan">${['kg','pcs','m²','pasang'].map(s => `<option ${s === l.satuan ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
-    <td data-label="Harga (Rp)"><input type="number" min="0" data-i="${i}" data-f="harga" value="${+l.harga}"></td>
-    <td data-label="Durasi (jam)"><input type="number" min="0" data-i="${i}" data-f="durasi" value="${+l.durasi}"></td>
+    <td data-label="Satuan"><select data-i="${i}" data-f="satuan"><option value="" disabled ${l.satuan ? '' : 'selected'}>— Pilih —</option>${['kg','pcs','m²','pasang'].map(s => `<option ${s === l.satuan ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
+    <td data-label="Harga (Rp)"><input type="number" min="0" data-i="${i}" data-f="harga" value="${l.harga === '' ? '' : +l.harga}" placeholder="mis. 5000"></td>
+    <td data-label="Durasi (jam)"><input type="number" min="0" data-i="${i}" data-f="durasi" value="${l.durasi === '' ? '' : +l.durasi}" placeholder="mis. 72"></td>
     <td><button class="x" data-deli="${i}" title="Hapus">✕</button></td></tr>`).join('');
   $('layananKosong').style.display = layanan.length ? 'none' : '';
 }
 $('tbLayanan').addEventListener('input', e => {
   const i = e.target.dataset.i, f = e.target.dataset.f;
   if (i == null) return;
-  layanan[i][f] = (f === 'harga' || f === 'durasi') ? +e.target.value : e.target.value;
+  layanan[i][f] = (f === 'harga' || f === 'durasi') ? (e.target.value === '' ? '' : +e.target.value) : e.target.value;
   tandaiLayanan(true);
 });
 $('tbLayanan').addEventListener('click', async e => {
@@ -1303,14 +1309,21 @@ $('tbLayanan').addEventListener('click', async e => {
   toast('Tekan "Simpan daftar layanan" untuk menyimpan');
 });
 $('btnAddLayanan').onclick = () => {
-  layanan.push({ id: uid(), nama: '', satuan: 'kg', harga: 0, durasi: 72 });
+  layanan.push({ id: uid(), nama: '', satuan: '', harga: '', durasi: '' });
   renderLayanan(); tandaiLayanan(true);
   const inputs = $('tbLayanan').querySelectorAll('input[data-f="nama"]');
   inputs[inputs.length - 1].focus();
 };
 $('btnSaveLayanan').onclick = async () => {
-  const kosong = layanan.filter(l => !String(l.nama).trim());
-  if (kosong.length) { toast('Ada layanan yang belum diberi nama'); return; }
+  const iKosong = layanan.findIndex(l => !String(l.nama).trim() || !l.satuan || !(+l.harga > 0) || !(+l.durasi > 0));
+  if (iKosong >= 0) {
+    const l = layanan[iKosong];
+    const kurang = [!String(l.nama).trim() && 'nama', !l.satuan && 'satuan', !(+l.harga > 0) && 'harga', !(+l.durasi > 0) && 'durasi'].filter(Boolean).join(', ');
+    toast(`Layanan ke-${iKosong + 1} belum lengkap: isi ${kurang}`);
+    const baris = $('tbLayanan').children[iKosong];
+    if (baris) { baris.scrollIntoView({ block: 'center' }); baris.querySelector('input,select')?.focus(); }
+    return;
+  }
   try { if (isServer()) await api({ action: 'saveLayanan', layanan }); }
   catch (e) { toast('Gagal menyimpan: ' + e.message); return; }
   save(KEY.lay, layanan);
