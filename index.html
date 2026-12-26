@@ -252,6 +252,7 @@
     <div id="layananKosong" class="empty" style="display:none;margin-top:8px">Belum ada layanan. Tekan <b>+ Tambah layanan</b> untuk mulai.</div>
     <div class="actions">
       <button class="btn sec sm" id="btnAddLayanan">+ Tambah layanan</button>
+      <button class="btn acc sm" id="btnIsiPricelist">📋 Isi dari pricelist</button>
       <button class="btn" id="btnSaveLayanan">Simpan daftar layanan</button>
     </div>
     <p class="muted" id="layananBelumSimpan" style="display:none;color:var(--warn)">Ada perubahan yang belum disimpan.</p>
@@ -1301,7 +1302,19 @@ $('qTglAll').onclick = () => { $('qTgl').value = ''; renderRiwayat(); };
 
 /* ================== LAYANAN ================== */
 const tandaiLayanan = on => $('layananBelumSimpan').style.display = on ? '' : 'none';
+/* Pricelist resmi 3Moms' Laundry (referensi/IMG_6331.PNG). Durasi dalam jam. */
+const PRICELIST = [
+  ['Cuci Basah Regular (2-3 hari)', 'kg', 3000, 72], ['Cuci Basah Express (1 hari)', 'kg', 4000, 24], ['Cuci Basah Kilat (8 jam)', 'kg', 6000, 8],
+  ['Cuci Kering Regular (2-3 hari)', 'kg', 4000, 72], ['Cuci Kering Express (1 hari)', 'kg', 6000, 24], ['Cuci Kering Kilat (8 jam)', 'kg', 8000, 8],
+  ['Cuci Kering Setrika Regular (2-3 hari)', 'kg', 6000, 72], ['Cuci Kering Setrika Express (1 hari)', 'kg', 8000, 24],
+  ['Setrika Saja Regular', 'kg', 4000, 72], ['Setrika Saja Express', 'kg', 7000, 24], ['Setrika Saja Kilat', 'kg', 8000, 8],
+  ['Sprei S', 'pcs', 8000, 72], ['Sprei M', 'pcs', 10000, 72], ['Sprei L', 'pcs', 15000, 72],
+  ['Bed Cover Regular (3 hari)', 'pcs', 20000, 72],
+  ['Sepatu Regular', 'pasang', 20000, 72], ['Sepatu Express', 'pasang', 30000, 24]
+];
+const pricelistBelumAda = () => PRICELIST.filter(([n]) => !layanan.some(l => String(l.nama).trim().toLowerCase() === n.toLowerCase()));
 function renderLayanan(){
+  if ($('btnIsiPricelist')) $('btnIsiPricelist').style.display = pricelistBelumAda().length ? '' : 'none';
   $('tbLayanan').innerHTML = layanan.map((l, i) => `<tr>
     <td data-label="Nama layanan"><input data-i="${i}" data-f="nama" value="${esc(l.nama)}" placeholder="mis. Cuci Kering (Reguler)"></td>
     <td data-label="Satuan"><select data-i="${i}" data-f="satuan"><option value="" disabled ${l.satuan ? '' : 'selected'}>— Pilih —</option>${['kg','pcs','m²','pasang'].map(s => `<option ${s === l.satuan ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
@@ -1335,6 +1348,15 @@ $('tbLayanan').addEventListener('click', async e => {
   layanan.splice(+i, 1); renderLayanan(); tandaiLayanan(true);
   toast('Tekan "Simpan daftar layanan" untuk menyimpan');
 });
+$('btnIsiPricelist').onclick = async () => {
+  bacaLayananDariLayar();
+  const baru = pricelistBelumAda();
+  if (!baru.length) { toast('Semua layanan pricelist sudah ada'); return; }
+  if (!await yakin('Isi dari pricelist?', `${baru.length} layanan dari pricelist akan ditambahkan (yang sudah ada tidak diubah). Periksa harganya, lalu tekan "Simpan daftar layanan".`, 'Ya, tambahkan')) return;
+  baru.forEach(([nama, satuan, harga, durasi]) => layanan.push({ id: uid(), nama, satuan, harga, durasi }));
+  renderLayanan(); tandaiLayanan(true);
+  toast(`${baru.length} layanan ditambahkan. Tekan "Simpan daftar layanan"`);
+};
 $('btnAddLayanan').onclick = () => {
   bacaLayananDariLayar();
   layanan.push({ id: uid(), nama: '', satuan: '', harga: '', durasi: '' });
