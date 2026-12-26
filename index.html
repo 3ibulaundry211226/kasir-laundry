@@ -181,7 +181,7 @@
       <div class="card">
         <h2>Detail Pakaian</h2>
         <div class="row">
-          <div style="flex:0 0 110px"><label>Jumlah (pcs)</label><input type="number" min="0" id="fPcs" inputmode="numeric" placeholder="opsional"></div>
+          <div style="flex:0 0 110px"><label>Jumlah (pcs)</label><input type="text" id="fPcs" inputmode="numeric" placeholder="opsional" autocomplete="off"></div>
           <div><label>Rincian (opsional)</label><input id="fRincian" placeholder="Kaos 10, Celana 8, Kemeja 5"></div>
         </div>
         <label>Catatan (opsional)</label>
@@ -198,7 +198,7 @@
             <select id="fMetode"><option>Tunai</option><option>QRIS</option></select>
           </div>
         </div>
-        <div id="wrapDibayar" style="display:none"><label>Jumlah DP (Rp)</label><input type="number" min="0" id="fDibayar" inputmode="numeric" value="0"></div>
+        <div id="wrapDibayar" style="display:none"><label>Jumlah DP (Rp)</label><input type="text" id="fDibayar" inputmode="numeric" value="0" autocomplete="off"></div>
         <div class="total-box"><span>Total</span><span id="lblTotal">Rp 0</span></div>
         <div class="actions">
           <button class="btn wa btn-simpan" id="btnSimpanKirim">Simpan &amp; Kirim WA</button>
@@ -418,6 +418,9 @@ if (prn.v !== 3) { prn = { ...prn, mode: prn.rawbtSiap ? 'rawbt' : 'ble', v: 3 }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 const $ = id => document.getElementById(id);
 const rp = n => 'Rp ' + Math.round(n || 0).toLocaleString('id-ID');
+// Angka dari ketikan apa pun: "5.000", "5,000", "Rp 5000" → 5000 ; desimal "8,1" / "8.1" → 8.1
+const angkaBulat = v => +String(v ?? '').replace(/\D/g, '') || 0;
+const angkaDesimal = v => { const t = String(v ?? '').replace(/[^\d.,]/g, '').replace(',', '.'); return parseFloat(t) || 0; };
 const num = n => (+n || 0).toLocaleString('id-ID', { maximumFractionDigits: 2 });
 const pad = n => String(n).padStart(2, '0');
 const fmtTgl = iso => { if(!iso) return '-'; const d = new Date(iso); return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} - ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -909,8 +912,8 @@ function itemRowHtml(it, idx){
   const l = layanan.find(x => x.id === it.layId);
   return `<div class="item-row">
     <select data-i="${idx}" data-f="layId">${opts}</select>
-    <input type="number" step="0.1" min="0" inputmode="decimal" data-i="${idx}" data-f="qty" value="${esc(it.qty)}" placeholder="${l ? esc(l.satuan) : 'qty'}">
-    <div class="sub">${l ? esc(l.satuan) + ' · ' + rp((+it.qty || 0) * l.harga) : ''}</div>
+    <input type="text" inputmode="decimal" autocomplete="off" data-i="${idx}" data-f="qty" value="${esc(it.qty)}" placeholder="${l ? esc(l.satuan) : 'qty'}">
+    <div class="sub">${l ? esc(l.satuan) + ' · ' + rp(angkaDesimal(it.qty) * l.harga) : ''}</div>
     <button class="x" data-del="${idx}" title="Hapus">✕</button>
   </div>`;
 }
@@ -932,18 +935,25 @@ function addItem(){
   formItems.push({ layId: '', qty: '' });
   renderItems(); updateEst(); refreshPreview();
 }
-$('items').addEventListener('input', e => {
+function ubahItem(e){
   const i = e.target.dataset.i, f = e.target.dataset.f;
-  if (i == null) return;
+  if (i == null || !formItems[i]) return;
+  if (formItems[i][f] === e.target.value) return;     // 'input' dan 'change' bisa datang dua-duanya
   formItems[i][f] = e.target.value;
   if (f === 'layId') { renderItems(); updateEst(); }
   else {
     const sub = e.target.parentElement.querySelector('.sub');
     const l = layanan.find(x => x.id === formItems[i].layId);
-    if (l) sub.textContent = `${l.satuan} · ${rp((+formItems[i].qty || 0) * l.harga)}`;
+    if (l) sub.textContent = `${l.satuan} · ${rp(angkaDesimal(formItems[i].qty) * l.harga)}`;
   }
   refreshPreview();
-});
+}
+$('items').addEventListener('input', ubahItem);
+$('items').addEventListener('change', ubahItem);
+/** Baca ulang isian baris layanan langsung dari layar (pengaman bila ada browser yang tidak mengirim event). */
+function bacaItemDariLayar(){
+  $('items').querySelectorAll('[data-i][data-f]').forEach(el => { const it = formItems[el.dataset.i]; if (it) it[el.dataset.f] = el.value; });
+}
 $('items').addEventListener('click', e => {
   if (e.target.dataset.del == null) return;
   formItems.splice(+e.target.dataset.del, 1);
@@ -960,7 +970,7 @@ function updateEst(){
 
 function readForm(){
   const items = formItems
-    .map(it => { const l = layanan.find(x => x.id === it.layId); return l && +it.qty > 0 ? { nama: l.nama, satuan: l.satuan, harga: +l.harga, durasi: +l.durasi, qty: +it.qty } : null; })
+    .map(it => { const l = layanan.find(x => x.id === it.layId); return l && angkaDesimal(it.qty) > 0 ? { nama: l.nama, satuan: l.satuan, harga: +l.harga, durasi: +l.durasi, qty: angkaDesimal(it.qty) } : null; })
     .filter(Boolean);
   const status = $('fStatus').value;
   return {
@@ -973,13 +983,13 @@ function readForm(){
     masuk: $('fMasuk').value ? new Date($('fMasuk').value).toISOString() : new Date().toISOString(),
     est: $('fEst').value ? new Date($('fEst').value).toISOString() : null,
     items,
-    pcs: +$('fPcs').value || 0,
+    pcs: angkaBulat($('fPcs').value),
     rincian: $('fRincian').value.trim(),
     catatan: $('fCatatan').value.trim(),
     diskon: 0,
     status,
     metode: status === 'Belum Bayar' ? '-' : $('fMetode').value,
-    dibayar: +$('fDibayar').value || 0,
+    dibayar: angkaBulat($('fDibayar').value),
     progres: 'Diproses',
     dibuat: new Date().toISOString()
   };
@@ -995,7 +1005,7 @@ function validate(t){
   if (!layanan.length) return 'Tambahkan layanan dulu di tab Layanan & Parfum';
   if (!formItems.some(it => it.layId)) return 'Pilih jenis layanan';
   if (!t.parfum) return 'Pilih parfum';
-  if (formItems.some(it => it.layId && !(+it.qty > 0))) return 'Isi jumlah (kg/pcs) untuk setiap layanan yang dipilih';
+  if (formItems.some(it => it.layId && !(angkaDesimal(it.qty) > 0))) return 'Isi jumlah (kg/pcs) untuk setiap layanan yang dipilih';
   if (!t.items.length) return 'Isi jumlah (kg/pcs) minimal satu layanan';
   return null;
 }
@@ -1046,6 +1056,7 @@ function tanyaRingkasan(judul, t, labelYa){
 
 /** aksi: 'wa' = simpan + kirim WhatsApp, 'print' = simpan + print, 'semua' = simpan + print + kirim WhatsApp */
 async function simpan(aksi){
+  bacaItemDariLayar();
   const t = readForm();
   const err = validate(t);
   if (err) { toast(err); return; }
@@ -1103,9 +1114,11 @@ $('fNama').addEventListener('change', () => {
   if (p && !$('fHp').value) { $('fHp').value = hpLokal(p.hp); $('fHp').dispatchEvent(new Event('input')); }
 });
 ['fNama','fKasir','fParfum','fPcs','fRincian','fCatatan','fMetode','fDibayar','fEst'].forEach(id => $(id).addEventListener('input', refreshPreview));
+['fParfum','fMetode'].forEach(id => $(id).addEventListener('change', refreshPreview));
 $('fEst').addEventListener('input', () => estManual = true);
 $('fMasuk').addEventListener('input', () => { updateEst(); refreshPreview(); });
 $('fStatus').addEventListener('input', () => { tampilBayar(); refreshPreview(); });
+$('fStatus').addEventListener('change', () => { tampilBayar(); refreshPreview(); });
 $('btnAddItem').onclick = addItem;
 $('btnSimpanKirim').onclick = () => simpan('wa');
 $('btnSimpan').onclick = () => simpan('print');
@@ -1282,6 +1295,7 @@ $('listTrx').addEventListener('click', async e => {
   catch (err) { toast('Gagal menyimpan: ' + err.message); btn.disabled = false; }
 });
 ['qCari','qProgres','qBayar'].forEach(id => $(id).addEventListener('input', renderRiwayat));
+['qProgres','qBayar'].forEach(id => $(id).addEventListener('change', renderRiwayat));
 $('qTgl').addEventListener('change', renderRiwayat);
 $('qTglAll').onclick = () => { $('qTgl').value = ''; renderRiwayat(); };
 
@@ -1291,32 +1305,45 @@ function renderLayanan(){
   $('tbLayanan').innerHTML = layanan.map((l, i) => `<tr>
     <td data-label="Nama layanan"><input data-i="${i}" data-f="nama" value="${esc(l.nama)}" placeholder="mis. Cuci Kering (Reguler)"></td>
     <td data-label="Satuan"><select data-i="${i}" data-f="satuan"><option value="" disabled ${l.satuan ? '' : 'selected'}>— Pilih —</option>${['kg','pcs','m²','pasang'].map(s => `<option ${s === l.satuan ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
-    <td data-label="Harga (Rp)"><input type="number" min="0" data-i="${i}" data-f="harga" value="${l.harga === '' ? '' : +l.harga}" placeholder="mis. 5000"></td>
-    <td data-label="Durasi (jam)"><input type="number" min="0" data-i="${i}" data-f="durasi" value="${l.durasi === '' ? '' : +l.durasi}" placeholder="mis. 72"></td>
+    <td data-label="Harga (Rp)"><input type="text" inputmode="numeric" autocomplete="off" data-i="${i}" data-f="harga" value="${l.harga === '' ? '' : +l.harga}" placeholder="mis. 5000"></td>
+    <td data-label="Durasi (jam)"><input type="text" inputmode="numeric" autocomplete="off" data-i="${i}" data-f="durasi" value="${l.durasi === '' ? '' : +l.durasi}" placeholder="mis. 72"></td>
     <td><button class="x" data-deli="${i}" title="Hapus">✕</button></td></tr>`).join('');
   $('layananKosong').style.display = layanan.length ? 'none' : '';
 }
+const nilaiLayanan = (f, v) => (f === 'harga' || f === 'durasi') ? (String(v).trim() === '' ? '' : angkaBulat(v)) : v;
+/** Ambil semua isian tabel layanan langsung dari layar, agar tidak bergantung pada event browser. */
+function bacaLayananDariLayar(){
+  $('tbLayanan').querySelectorAll('[data-i][data-f]').forEach(el => { const l = layanan[el.dataset.i]; if (l) l[el.dataset.f] = nilaiLayanan(el.dataset.f, el.value); });
+}
+$('tbLayanan').addEventListener('change', e => {
+  const i = e.target.dataset.i, f = e.target.dataset.f;
+  if (i == null || !layanan[i]) return;
+  layanan[i][f] = nilaiLayanan(f, e.target.value); tandaiLayanan(true);
+});
 $('tbLayanan').addEventListener('input', e => {
   const i = e.target.dataset.i, f = e.target.dataset.f;
-  if (i == null) return;
-  layanan[i][f] = (f === 'harga' || f === 'durasi') ? (e.target.value === '' ? '' : +e.target.value) : e.target.value;
+  if (i == null || !layanan[i]) return;
+  layanan[i][f] = nilaiLayanan(f, e.target.value);
   tandaiLayanan(true);
 });
 $('tbLayanan').addEventListener('click', async e => {
   const i = e.target.dataset.deli;
   if (i == null) return;
+  bacaLayananDariLayar();
   const nama = layanan[i].nama || '(tanpa nama)';
   if (!await yakin('Hapus layanan?', `"${nama}" akan dihapus dari daftar. Transaksi lama tidak terpengaruh.`)) return;
   layanan.splice(+i, 1); renderLayanan(); tandaiLayanan(true);
   toast('Tekan "Simpan daftar layanan" untuk menyimpan');
 });
 $('btnAddLayanan').onclick = () => {
+  bacaLayananDariLayar();
   layanan.push({ id: uid(), nama: '', satuan: '', harga: '', durasi: '' });
   renderLayanan(); tandaiLayanan(true);
   const inputs = $('tbLayanan').querySelectorAll('input[data-f="nama"]');
   inputs[inputs.length - 1].focus();
 };
 $('btnSaveLayanan').onclick = async () => {
+  bacaLayananDariLayar();
   const iKosong = layanan.findIndex(l => !String(l.nama).trim() || !l.satuan || !(+l.harga > 0) || !(+l.durasi > 0));
   if (iKosong >= 0) {
     const l = layanan[iKosong];
