@@ -64,9 +64,10 @@
   .ac mark{background:#ffe2cc;color:inherit;padding:0}
   .btn-simpan{flex:1 1 180px}
   #btnReset{flex:1 1 100%}
-  .item-row{display:grid;grid-template-columns:1fr 90px 110px 34px;gap:6px;align-items:center;margin-bottom:6px}
-  @media (max-width:480px){.item-row{grid-template-columns:1fr 70px 34px}.item-row .sub{display:none}}
-  .item-row .sub{font-size:13px;text-align:right;color:var(--muted)}
+  .item-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px dashed #d6dbe8}
+  .item-row .baris2{grid-column:1/-1;display:grid;grid-template-columns:110px 1fr 34px;gap:6px;align-items:center}
+  .item-row .baris2>*{min-width:0}
+  .item-row .sub{font-size:13px;color:var(--muted)}
   .x{background:#fff;border:1px solid var(--line);border-radius:8px;height:38px;width:38px;cursor:pointer;color:var(--bad)}
   .preview{background:var(--wa);border-radius:10px;padding:12px;white-space:pre-wrap;font-family:system-ui,sans-serif;font-size:14px;line-height:1.45;max-height:70vh;overflow:auto;border:1px solid #cfe8c2}
   .preview.struk{background:#fff;border:1px dashed #b9c2d6;font-family:ui-monospace,"DejaVu Sans Mono",Consolas,monospace;font-size:12.5px;line-height:1.35;width:fit-content;max-width:100%;margin:0 auto}
@@ -909,14 +910,53 @@ let formItems = [];
 let estManual = false;
 let namaOtomatis = false;
 
+/* ---- Pengelompokan layanan otomatis dari namanya ----
+   "Cuci Kering Express (1 hari)" → jenis "Cuci Kering", pilihan "Express (1 hari)"
+   "Sprei S", "Sprei M"           → jenis "Sprei", pilihan "S" / "M" (kata pertama dipakai bersama)
+   Nama lain                       → jenis = nama itu sendiri, satu pilihan saja */
+const RX_VARIAN = /\s+(regular|reguler|express|ekspres|kilat)\b/i;
+function pecahNama(nama, semua){
+  nama = String(nama).trim();
+  const m = nama.match(RX_VARIAN);
+  if (m && m.index > 0) return { kat: nama.slice(0, m.index).trim(), varian: nama.slice(m.index).trim() };
+  const sp = nama.indexOf(' ');
+  if (sp > 0) {
+    const w = nama.slice(0, sp);
+    const kembar = semua.filter(n => n !== nama && !RX_VARIAN.test(n) && n.trim().toLowerCase().startsWith(w.toLowerCase() + ' '));
+    if (kembar.length) return { kat: w, varian: nama.slice(sp + 1).trim() };
+  }
+  return { kat: nama, varian: '' };
+}
+function kelompokLayanan(){
+  const semua = layanan.map(l => String(l.nama).trim());
+  const map = new Map();                 // urutan mengikuti daftar layanan
+  layanan.forEach(l => {
+    const { kat, varian } = pecahNama(l.nama, semua);
+    const key = kat.toLowerCase();
+    if (!map.has(key)) map.set(key, { kat, isi: [] });
+    map.get(key).isi.push({ l, varian });
+  });
+  return map;
+}
+const katDari = layId => { const l = layanan.find(x => x.id === layId); return l ? pecahNama(l.nama, layanan.map(x => String(x.nama).trim())).kat.toLowerCase() : ''; };
+
 function itemRowHtml(it, idx){
-  const opts = `<option value="" ${it.layId ? '' : 'selected'} disabled>— Pilih layanan —</option>` + layanan.map(l => `<option value="${esc(l.id)}" ${l.id === it.layId ? 'selected' : ''}>${esc(l.nama)} — ${rp(l.harga)}/${esc(l.satuan)}</option>`).join('');
+  const grup = kelompokLayanan();
+  const g = grup.get(it.kat);
+  const optKat = `<option value="" ${it.kat ? '' : 'selected'} disabled>— Jenis layanan —</option>` +
+    [...grup.entries()].map(([k, v]) => `<option value="${esc(k)}" ${k === it.kat ? 'selected' : ''}>${esc(v.kat)}</option>`).join('');
+  const optVar = !g ? '<option value="" selected disabled>— Pilihan —</option>'
+    : (g.isi.length > 1 ? `<option value="" ${it.layId ? '' : 'selected'} disabled>— Pilihan —</option>` : '') +
+      g.isi.map(({ l, varian }) => `<option value="${esc(l.id)}" ${l.id === it.layId ? 'selected' : ''}>${esc(varian || l.nama)} — ${rp(l.harga)}/${esc(l.satuan)}</option>`).join('');
   const l = layanan.find(x => x.id === it.layId);
   return `<div class="item-row">
-    <select data-i="${idx}" data-f="layId">${opts}</select>
-    <input type="text" inputmode="decimal" autocomplete="off" data-i="${idx}" data-f="qty" value="${esc(it.qty)}" placeholder="${l ? esc(l.satuan) : 'qty'}">
-    <div class="sub">${l ? esc(l.satuan) + ' · ' + rp(angkaDesimal(it.qty) * l.harga) : ''}</div>
-    <button class="x" data-del="${idx}" title="Hapus">✕</button>
+    <select data-i="${idx}" data-f="kat" aria-label="Jenis layanan">${optKat}</select>
+    <select data-i="${idx}" data-f="layId" aria-label="Pilihan layanan" ${g ? '' : 'disabled'}>${optVar}</select>
+    <div class="baris2">
+      <input type="text" inputmode="decimal" autocomplete="off" data-i="${idx}" data-f="qty" value="${esc(it.qty)}" placeholder="${l ? 'Jumlah ' + esc(l.satuan) : 'Jumlah'}">
+      <div class="sub">${l ? esc(l.satuan) + ' · ' + rp(angkaDesimal(it.qty) * l.harga) : ''}</div>
+      <button class="x" data-del="${idx}" title="Hapus">✕</button>
+    </div>
   </div>`;
 }
 function renderItems(){
@@ -928,13 +968,20 @@ function renderItems(){
   }
   $('btnAddItem').style.display = '';
   // jika layanan berubah (mis. setelah sinkron), arahkan baris yang tidak valid ke layanan pertama
-  formItems.forEach(it => { if (it.layId && !layanan.some(l => l.id === it.layId)) it.layId = ''; });
-  if (!formItems.length) formItems.push({ layId: '', qty: '' });
+  const grup = kelompokLayanan();
+  formItems.forEach(it => {
+    if (it.layId && !layanan.some(l => l.id === it.layId)) it.layId = '';
+    if (it.layId) it.kat = katDari(it.layId);                 // jenis selalu mengikuti layanan terpilih
+    if (it.kat && !grup.has(it.kat)) it.kat = '';
+    const g = grup.get(it.kat);
+    if (g && g.isi.length === 1) it.layId = g.isi[0].l.id;     // jenis yang hanya punya satu pilihan → langsung terpilih
+  });
+  if (!formItems.length) formItems.push({ kat: '', layId: '', qty: '' });
   $('items').innerHTML = formItems.map(itemRowHtml).join('');
 }
 function addItem(){
   if (!layanan.length) return;
-  formItems.push({ layId: '', qty: '' });
+  formItems.push({ kat: '', layId: '', qty: '' });
   renderItems(); updateEst(); refreshPreview();
 }
 function ubahItem(e){
@@ -942,7 +989,13 @@ function ubahItem(e){
   if (i == null || !formItems[i]) return;
   if (formItems[i][f] === e.target.value) return;     // 'input' dan 'change' bisa datang dua-duanya
   formItems[i][f] = e.target.value;
-  if (f === 'layId') { renderItems(); updateEst(); }
+  if (f === 'kat') {
+    formItems[i].layId = '';                                  // ganti jenis → pilih ulang Regular/Express/...
+    renderItems(); updateEst();
+    const v = $('items').querySelector(`select[data-i="${i}"][data-f="layId"]`);
+    if (v && !formItems[i].layId) v.focus();
+  }
+  else if (f === 'layId') { renderItems(); updateEst(); }
   else {
     const sub = e.target.parentElement.querySelector('.sub');
     const l = layanan.find(x => x.id === formItems[i].layId);
@@ -959,7 +1012,7 @@ function bacaItemDariLayar(){
 $('items').addEventListener('click', e => {
   if (e.target.dataset.del == null) return;
   formItems.splice(+e.target.dataset.del, 1);
-  if (!formItems.length) formItems.push({ layId: '', qty: '' });
+  if (!formItems.length) formItems.push({ kat: '', layId: '', qty: '' });
   renderItems(); updateEst(); refreshPreview();
 });
 
@@ -1005,6 +1058,7 @@ function validate(t){
   if (normHp(t.hp).length < 10) return 'No HP pelanggan tidak valid';
   if (!t.nama) return 'Nama pelanggan wajib diisi';
   if (!layanan.length) return 'Tambahkan layanan dulu di tab Layanan & Parfum';
+  if (formItems.some(it => it.kat && !it.layId)) return 'Pilih Regular / Express / ukuran layanannya';
   if (!formItems.some(it => it.layId)) return 'Pilih jenis layanan';
   if (!t.parfum) return 'Pilih parfum';
   if (formItems.some(it => it.layId && !(angkaDesimal(it.qty) > 0))) return 'Isi jumlah (kg/pcs) untuk setiap layanan yang dipilih';
